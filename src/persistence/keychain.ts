@@ -11,10 +11,7 @@ export const DB_KEY_BYTES = 32 as const;
 const HEX_KEY_PATTERN = /^[0-9a-fA-F]{64}$/;
 
 export interface SecureStoreSetOptions {
-  readonly keychainAccessible?:
-    | typeof KEYCHAIN_ACCESSIBILITY
-    | number
-    | undefined;
+  readonly keychainAccessible?: typeof KEYCHAIN_ACCESSIBILITY | undefined;
 }
 
 export interface SecureStoreAdapter {
@@ -37,13 +34,19 @@ export interface KeychainOptions {
 export function createExpoSecureStoreAdapter(): SecureStoreAdapter {
   return {
     getItemAsync: (key) => SecureStore.getItemAsync(key),
-    setItemAsync: (key, value, options) =>
-      SecureStore.setItemAsync(key, value, {
-        keychainAccessible:
-          typeof options?.keychainAccessible === 'number'
-            ? options.keychainAccessible
-            : SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-      }),
+    setItemAsync: async (key, value, options) => {
+      if (
+        options?.keychainAccessible !== undefined &&
+        options.keychainAccessible !== KEYCHAIN_ACCESSIBILITY
+      ) {
+        throw new Error(
+          `Unsupported Keychain accessibility; only ${KEYCHAIN_ACCESSIBILITY} is permitted`,
+        );
+      }
+      await SecureStore.setItemAsync(key, value, {
+        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+      });
+    },
     deleteItemAsync: (key) => SecureStore.deleteItemAsync(key),
   };
 }

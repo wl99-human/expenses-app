@@ -1,13 +1,22 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import * as SecureStore from 'expo-secure-store';
 import {
   DB_KEYCHAIN_ITEM,
   KEYCHAIN_ACCESSIBILITY,
+  createExpoSecureStoreAdapter,
   deleteDatabaseKey,
   getOrProvisionDatabaseKeyHex,
   type RandomBytesProvider,
   type SecureStoreAdapter,
   type SecureStoreSetOptions,
 } from '../keychain';
+
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 2,
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
 
 const EXPECTED_ACCESSIBILITY = 'AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY';
 
@@ -141,5 +150,72 @@ describe('keychain database key management', () => {
     await deleteDatabaseKey({ secureStore });
 
     expect(secureStore.store.has(DB_KEYCHAIN_ITEM)).toBe(false);
+  });
+
+  describe('createExpoSecureStoreAdapter', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('delegates get/set/delete and locks SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY', async () => {
+      const mockedStore = jest.mocked(SecureStore);
+      mockedStore.getItemAsync.mockResolvedValue('ab'.repeat(32));
+      mockedStore.setItemAsync.mockResolvedValue(undefined);
+      mockedStore.deleteItemAsync.mockResolvedValue(undefined);
+
+      const adapter = createExpoSecureStoreAdapter();
+
+      await expect(adapter.getItemAsync(DB_KEYCHAIN_ITEM)).resolves.toBe(
+        'ab'.repeat(32),
+      );
+      expect(mockedStore.getItemAsync).toHaveBeenCalledWith(DB_KEYCHAIN_ITEM);
+
+      await adapter.setItemAsync(DB_KEYCHAIN_ITEM, 'ab'.repeat(32), {
+        keychainAccessible: KEYCHAIN_ACCESSIBILITY,
+      });
+      await adapter.setItemAsync(DB_KEYCHAIN_ITEM, 'cd'.repeat(32));
+
+      expect(mockedStore.setItemAsync).toHaveBeenNthCalledWith(
+        1,
+        DB_KEYCHAIN_ITEM,
+        'ab'.repeat(32),
+        {
+          keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+        },
+      );
+      expect(mockedStore.setItemAsync).toHaveBeenNthCalledWith(
+        2,
+        DB_KEYCHAIN_ITEM,
+        'cd'.repeat(32),
+        {
+          keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+        },
+      );
+
+      await adapter.deleteItemAsync(DB_KEYCHAIN_ITEM);
+      expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith(
+        DB_KEYCHAIN_ITEM,
+      );
+    });
+
+    it('rejects any non-canonical keychainAccessible override at runtime', async () => {
+      const mockedStore = jest.mocked(SecureStore);
+      const adapter = createExpoSecureStoreAdapter();
+
+      await expect(
+        adapter.setItemAsync(DB_KEYCHAIN_ITEM, 'ab'.repeat(32), {
+          keychainAccessible:
+            'INVALID_LEVEL' as unknown as typeof KEYCHAIN_ACCESSIBILITY,
+        }),
+      ).rejects.toThrow(/AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY/);
+
+      await expect(
+        adapter.setItemAsync(DB_KEYCHAIN_ITEM, 'ab'.repeat(32), {
+          keychainAccessible: 99 as unknown as typeof KEYCHAIN_ACCESSIBILITY,
+        }),
+      ).rejects.toThrow(/AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY/);
+
+      expect(mockedStore.setItemAsync).not.toHaveBeenCalled();
+    });
   });
 });
