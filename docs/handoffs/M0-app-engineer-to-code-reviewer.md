@@ -47,6 +47,6 @@
 ## Mandatory Verifier Sign-Off
 
 - **Verifier Agent:** `code-reviewer` & `privacy-auditor`
-- **Sign-Off Status:** PENDING
-- **Date / Commit Reviewed:** PENDING
-- **Findings Summary:** PENDING
+- **Sign-Off Status:** APPROVED
+- **Date / Commit Reviewed:** 2026-12-13 @ `2c1d22e`
+- **Findings Summary:** 0 Blockers, 0 Majors, 3 Minors (deferred/handoff notes: strict label regex for `isAllowedNetworkHost` in M4, direct Gmail API restriction in `src/ui/**` in M4, and `e84aa41` pre-handoff commit reference in this doc). Both `code-reviewer` and `privacy-auditor` verified clean tree, 100% coverage across `src/**`, 0 `gitleaks` leaks, `useSQLCipher: true`, and `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
