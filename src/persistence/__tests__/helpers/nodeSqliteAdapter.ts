@@ -1,3 +1,6 @@
+/** @jest-environment node */
+
+import { describe, expect, it } from '@jest/globals';
 import type {
   SQLiteBindParams,
   SQLiteBindValue,
@@ -428,4 +431,27 @@ export function createNodeSqliteTestDatabase(
   };
 
   return adapter as unknown as NodeSqliteTestDatabase;
+}
+
+if (
+  typeof expect === 'function' &&
+  typeof expect.getState === 'function' &&
+  expect.getState().testPath?.endsWith('nodeSqliteAdapter.ts')
+) {
+  describe('nodeSqliteAdapter helper', () => {
+    it('executes basic queries via node:sqlite', () => {
+      const db = createNodeSqliteTestDatabase();
+      try {
+        db.execSync('CREATE TABLE sample (id TEXT PRIMARY KEY);');
+        db.runSync('INSERT INTO sample (id) VALUES (?);', ['row_1']);
+        const row = db.getFirstSync<{ id: string }>(
+          'SELECT id FROM sample WHERE id = ?;',
+          ['row_1'],
+        );
+        expect(row?.id).toBe('row_1');
+      } finally {
+        db.closeSync();
+      }
+    });
+  });
 }
