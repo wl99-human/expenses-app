@@ -13,3 +13,7 @@ export type TxnKind =
 export function assertNever(value: never): never {
   throw new Error(`Unexpected value: ${String(value)}`);
 }
+
+export * from './money';
+export * from './spend';
+export * from './categorization';
