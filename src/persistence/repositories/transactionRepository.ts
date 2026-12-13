@@ -1,5 +1,10 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
-import { assertNever, type TxnKind } from '../../domain';
+import {
+  assertSafeIntegerMinor,
+  countsTowardSpend,
+  normalizeCurrency,
+  type TxnKind,
+} from '../../domain';
 import type { AppDatabase } from '../database';
 import { transactions, type TransactionRow } from '../schema';
 
@@ -17,7 +22,6 @@ export interface InsertTransactionInput {
   readonly counterparty: string;
   readonly occurredAt: string;
   readonly parserVersion: string;
-  readonly countsTowardSpend?: boolean | undefined;
   readonly isExcluded?: boolean | undefined;
   readonly categoryId?: string | null | undefined;
   readonly note?: string | null | undefined;
@@ -36,20 +40,6 @@ export interface UpdateTransactionUserFields {
   readonly categoryId?: string | null | undefined;
   readonly note?: string | null | undefined;
   readonly isExcluded?: boolean | undefined;
-}
-
-function deriveCountsTowardSpend(kind: TxnKind): boolean {
-  switch (kind) {
-    case 'merchant_payment':
-    case 'bill_payment':
-    case 'transfer_sent':
-      return true;
-    case 'refund':
-    case 'inflow':
-      return false;
-    default:
-      return assertNever(kind);
-  }
 }
 
 function getMonthRangeUtc(yearMonth: string): {
@@ -73,13 +63,10 @@ export class TransactionRepository {
   constructor(private readonly db: AppDatabase) {}
 
   insertIfNew(input: InsertTransactionInput): InsertTransactionResult {
-    if (!Number.isSafeInteger(input.amountMinor)) {
-      throw new Error('Transaction amountMinor must be a safe integer');
-    }
-
+    assertSafeIntegerMinor(input.amountMinor);
+    const normalizedCurrency = normalizeCurrency(input.currency);
     const now = input.nowIso ?? new Date().toISOString();
-    const countsTowardSpend =
-      input.countsTowardSpend ?? deriveCountsTowardSpend(input.kind);
+    const shouldCountTowardSpend = countsTowardSpend(input.kind);
 
     return this.db.transaction((tx) => {
       if (input.providerRef !== null) {
@@ -132,11 +119,11 @@ export class TransactionRepository {
           providerRef: input.providerRef,
           kind: input.kind,
           amountMinor: input.amountMinor,
-          currency: input.currency.trim().toUpperCase(),
+          currency: normalizedCurrency,
           counterparty: input.counterparty,
           occurredAt: input.occurredAt,
           parserVersion: input.parserVersion,
-          countsTowardSpend,
+          countsTowardSpend: shouldCountTowardSpend,
           isExcluded: input.isExcluded ?? false,
           categoryId: input.categoryId ?? null,
           note: input.note ?? null,
@@ -214,7 +201,7 @@ export class TransactionRepository {
 
   getMonthlySpendTotalMinor(yearMonth: string, currency = 'SGD'): number {
     const { startIso, endExclusiveIso } = getMonthRangeUtc(yearMonth);
-    const normalizedCurrency = currency.trim().toUpperCase();
+    const normalizedCurrency = normalizeCurrency(currency);
     const row = this.db
       .select({
         total: sql<number>`COALESCE(SUM(${transactions.amountMinor}), 0)`,

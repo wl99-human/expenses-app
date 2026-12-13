@@ -289,6 +289,43 @@ describe('TransactionRepository', () => {
       // Spend total = 1250 + 8400 = 9650 (excludes 5000 excluded, 1000 refund, 5000 inflow, 9900 Nov)
       expect(repo.getMonthlySpendTotalMinor('2026-12', 'SGD')).toBe(9650);
       expect(repo.getMonthlySpendTotalMinor('2026-10', 'SGD')).toBe(0);
+
+      // Rejects invalid ISO currency and non-integer minor amounts
+      expect(() =>
+        repo.insertIfNew({
+          id: 'txn_bad_currency',
+          sourceId: 'gmail_default',
+          sourceMessageId: 'msg_bad_cur',
+          providerId: 'dbs_paylah',
+          providerRef: null,
+          kind: 'merchant_payment',
+          amountMinor: 1000,
+          currency: 'INVALID',
+          counterparty: 'Bad Currency Merchant',
+          occurredAt: '2026-12-15T10:00:00.000Z',
+          parserVersion: 'dbs-paylah@1.0.0',
+        }),
+      ).toThrow(/Invalid ISO-4217 currency code/);
+
+      expect(() =>
+        repo.insertIfNew({
+          id: 'txn_float_amount',
+          sourceId: 'gmail_default',
+          sourceMessageId: 'msg_float',
+          providerId: 'dbs_paylah',
+          providerRef: null,
+          kind: 'merchant_payment',
+          amountMinor: 12.5,
+          currency: 'SGD',
+          counterparty: 'Float Merchant',
+          occurredAt: '2026-12-15T10:00:00.000Z',
+          parserVersion: 'dbs-paylah@1.0.0',
+        }),
+      ).toThrow(/Expected safe integer minor amount/);
+
+      expect(() => repo.getMonthlySpendTotalMinor('2026-12', 'INVALID')).toThrow(
+        /Invalid ISO-4217 currency code/,
+      );
     } finally {
       nodeDb.closeSync();
     }
