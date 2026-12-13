@@ -1,9 +1,9 @@
-export const DATABASE_FILENAME = 'expenses.db' as const;
+import { DEFAULT_DATABASE_NAME } from './database';
+import { DB_KEY_BYTES } from './keychain';
 
-export const KEYCHAIN_ACCESSIBILITY =
-  'AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY' as const;
+export const DATABASE_FILENAME = DEFAULT_DATABASE_NAME;
 
-export const DB_ENCRYPTION_KEY_BYTES = 32 as const;
+export const DB_ENCRYPTION_KEY_BYTES = DB_KEY_BYTES;
 
 /** Ensures SQLCipher encryption keys are strictly 256-bit (32 integer bytes). */
 export function assertValidKeyByteLength(byteLength: number): void {
@@ -13,3 +13,13 @@ export function assertValidKeyByteLength(byteLength: number): void {
     );
   }
 }
+
+export * from './schema';
+export * from './migrations/migrations';
+export * from './keychain';
+export * from './database';
+export * from './wipe';
+export * from './repositories/transactionRepository';
+export * from './repositories/reviewRepository';
+export * from './repositories/syncStateRepository';
+export * from './repositories/categoryRepository';
