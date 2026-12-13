@@ -182,6 +182,7 @@ export function createNodeSqliteTestDatabase(
   const executedPragmas: string[] = [];
   const executedSql: string[] = [];
   let inTransaction = false;
+  let closed = false;
 
   const recordSql = (source: string): void => {
     const trimmed = source.trim();
@@ -267,14 +268,27 @@ export function createNodeSqliteTestDatabase(
     native.exec(source);
   };
 
+  const executeWithArgs = <T>(
+    stmt: SQLiteStatement,
+    paramsOrFirst?: SQLiteBindParams | SQLiteBindValue,
+    ...rest: SQLiteVariadicBindParams
+  ): SQLiteExecuteSyncResult<T> => {
+    if (paramsOrFirst === undefined && rest.length === 0) {
+      return stmt.executeSync<T>();
+    }
+    if (rest.length === 0) {
+      return stmt.executeSync<T>(paramsOrFirst as SQLiteBindParams);
+    }
+    return stmt.executeSync<T>(paramsOrFirst as SQLiteBindValue, ...rest);
+  };
+
   const runSync = (
     source: string,
     paramsOrFirst?: SQLiteBindParams | SQLiteBindValue,
     ...rest: SQLiteVariadicBindParams
   ): SQLiteRunResult => {
     const stmt = prepareSync(source);
-    const args = paramsOrFirst === undefined ? [] : [paramsOrFirst, ...rest];
-    const res = stmt.executeSync(args as SQLiteBindParams);
+    const res = executeWithArgs(stmt, paramsOrFirst, ...rest);
     return {
       changes: res.changes,
       lastInsertRowId: res.lastInsertRowId,
@@ -287,8 +301,7 @@ export function createNodeSqliteTestDatabase(
     ...rest: SQLiteVariadicBindParams
   ): T | null => {
     const stmt = prepareSync(source);
-    const args = paramsOrFirst === undefined ? [] : [paramsOrFirst, ...rest];
-    return stmt.executeSync<T>(args as SQLiteBindParams).getFirstSync();
+    return executeWithArgs<T>(stmt, paramsOrFirst, ...rest).getFirstSync();
   };
 
   const getAllSync = <T>(
@@ -297,8 +310,7 @@ export function createNodeSqliteTestDatabase(
     ...rest: SQLiteVariadicBindParams
   ): T[] => {
     const stmt = prepareSync(source);
-    const args = paramsOrFirst === undefined ? [] : [paramsOrFirst, ...rest];
-    return stmt.executeSync<T>(args as SQLiteBindParams).getAllSync();
+    return executeWithArgs<T>(stmt, paramsOrFirst, ...rest).getAllSync();
   };
 
   const withTransactionSync = (task: () => void): void => {
@@ -337,12 +349,14 @@ export function createNodeSqliteTestDatabase(
       ...rest: SQLiteVariadicBindParams
     ): IterableIterator<T> {
       const stmt = prepareSync(source);
-      const args = paramsOrFirst === undefined ? [] : [paramsOrFirst, ...rest];
-      return stmt.executeSync<T>(args as SQLiteBindParams);
+      return executeWithArgs<T>(stmt, paramsOrFirst, ...rest);
     },
     withTransactionSync,
     closeSync(): void {
-      native.close();
+      if (!closed) {
+        closed = true;
+        native.close();
+      }
     },
     async execAsync(source: string): Promise<void> {
       execSync(source);
@@ -406,7 +420,10 @@ export function createNodeSqliteTestDatabase(
       }
     },
     async closeAsync(): Promise<void> {
-      native.close();
+      if (!closed) {
+        closed = true;
+        native.close();
+      }
     },
   };
 
