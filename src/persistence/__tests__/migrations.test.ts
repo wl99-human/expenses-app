@@ -47,7 +47,9 @@ describe('persistence schema and bundled migrations', () => {
         path.join(migrationsDir, `${migration.id}.sql`),
         'utf8',
       );
-      expect(migration.sql).toBe(diskSql);
+      expect(migration.sql.replace(/\r\n/g, '\n')).toBe(
+        diskSql.replace(/\r\n/g, '\n'),
+      );
     }
   });
 
