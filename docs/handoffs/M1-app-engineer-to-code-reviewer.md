@@ -49,7 +49,7 @@
 
 ## Mandatory Verifier Sign-Off
 
-- **Verifier Agent:** `code-reviewer` & `privacy-auditor`
-- **Sign-Off Status:** PENDING
-- **Date / Commit Reviewed:** PENDING
-- **Findings Summary:** PENDING
+- **Verifier Agent:** `code-reviewer` (`m1-reviewer`) & `privacy-auditor` (`m1-privacy`)
+- **Sign-Off Status:** APPROVED
+- **Date / Commit Reviewed:** 2026-12-13 @ `9a0f68a`
+- **Findings Summary:** 0 Blockers, 0 Majors, 1 Minor non-blocking note (`fileHeaderReader` optional in `src/persistence/database.ts`, while `PRAGMA key` + `sqlite_master` still fails closed natively). Initial Blocker (`keychain.ts` numeric accessibility override -> fixed in `1205fcd`), Major (`syncStateRepository.ts` `undefined` overwrite -> fixed in `d89455b`), and Minors (`4914584`, `9a0f68a`) were all resolved via TDD and re-verified on `9a0f68a`.
