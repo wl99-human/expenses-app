@@ -112,6 +112,8 @@ describe('ReviewRepository and SyncStateRepository', () => {
       const resolved = reviewRepo.markResolved('rev_1', 'txn_resolved_1');
       expect(resolved?.status).toBe('resolved');
       expect(resolved?.resolvedTransactionId).toBe('txn_resolved_1');
+      expect(reviewRepo.getById('rev_1')?.status).toBe('resolved');
+      expect(reviewRepo.getById('rev_missing')).toBeNull();
       expect(reviewRepo.countPending()).toBe(1);
 
       // Re-ingesting a resolved item must not resurrect it back to pending
@@ -163,6 +165,41 @@ describe('ReviewRepository and SyncStateRepository', () => {
       });
       expect(withCode.lastErrorCode).toBe('RATE_LIMITED_429');
       expect(withCode.cursor).toBe('history_1001');
+
+      // Explicit undefined fields must preserve existing state; null clears them
+      const withExplicitUndefined = syncRepo.upsertState({
+        sourceId: 'gmail_default',
+        status: 'error',
+        cursor: undefined,
+        lastSyncAt: undefined,
+        lastSuccessAt: undefined,
+        lastErrorCode: 'NETWORK_OFFLINE',
+        nowIso: '2026-12-13T10:06:00.000Z',
+      });
+      expect(withExplicitUndefined.cursor).toBe('history_1001');
+      expect(withExplicitUndefined.lastSyncAt).toBe('2026-12-13T10:05:00.000Z');
+      expect(withExplicitUndefined.lastSuccessAt).toBe(
+        '2026-12-13T10:00:00.000Z',
+      );
+      expect(withExplicitUndefined.lastErrorCode).toBe('NETWORK_OFFLINE');
+
+      const cleared = syncRepo.upsertState({
+        sourceId: 'gmail_default',
+        status: 'idle',
+        cursor: null,
+        lastErrorCode: null,
+        nowIso: '2026-12-13T10:07:00.000Z',
+      });
+      expect(cleared.cursor).toBeNull();
+      expect(cleared.lastErrorCode).toBeNull();
+      expect(cleared.lastSuccessAt).toBe('2026-12-13T10:00:00.000Z');
+
+      // Restore error code before testing invalid code rejection
+      syncRepo.upsertState({
+        sourceId: 'gmail_default',
+        status: 'error',
+        lastErrorCode: 'RATE_LIMITED_429',
+      });
 
       expect(() =>
         syncRepo.upsertState({

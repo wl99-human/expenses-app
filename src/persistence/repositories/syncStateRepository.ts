@@ -43,7 +43,7 @@ export class SyncStateRepository {
 
   upsertState(input: UpsertSyncStateInput): SyncStateRow {
     const sanitizedErrorCode =
-      'lastErrorCode' in input
+      input.lastErrorCode !== undefined
         ? validateSanitizedErrorCode(input.lastErrorCode)
         : undefined;
     const now = input.nowIso ?? new Date().toISOString();
@@ -59,15 +59,15 @@ export class SyncStateRepository {
         return tx
           .update(syncState)
           .set({
-            cursor: 'cursor' in input ? (input.cursor ?? null) : existing.cursor,
+            cursor: input.cursor !== undefined ? input.cursor : existing.cursor,
             status: input.status,
             lastSyncAt:
-              'lastSyncAt' in input
-                ? (input.lastSyncAt ?? null)
+              input.lastSyncAt !== undefined
+                ? input.lastSyncAt
                 : existing.lastSyncAt,
             lastSuccessAt:
-              'lastSuccessAt' in input
-                ? (input.lastSuccessAt ?? null)
+              input.lastSuccessAt !== undefined
+                ? input.lastSuccessAt
                 : existing.lastSuccessAt,
             lastErrorCode:
               sanitizedErrorCode !== undefined
