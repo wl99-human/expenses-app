@@ -54,6 +54,26 @@ describe('SQLCipher encrypted database opener and migration runner', () => {
       encryptedHeader[i] = (i * 37 + 11) % 256;
     }
     expect(() => assertEncryptedSqliteHeader(encryptedHeader)).not.toThrow();
+    expect(() => assertEncryptedSqliteHeader(new Uint8Array(4))).not.toThrow();
+  });
+
+  it('closes sqliteDb and fails closed when sqlite_master verification throws after PRAGMA key', async () => {
+    const keyHex = 'cc'.repeat(32);
+    const secureStore = makeSecureStore({ [DB_KEYCHAIN_ITEM]: keyHex });
+    const nodeDb = createNodeSqliteTestDatabase();
+    const closeSpy = jest.spyOn(nodeDb, 'closeAsync');
+    jest.spyOn(nodeDb, 'getFirstSync').mockImplementation(() => {
+      throw new Error('file is not a database');
+    });
+
+    await expect(
+      openEncryptedDatabase({
+        secureStore,
+        sqliteOpener: async () => nodeDb,
+      }),
+    ).rejects.toThrow('file is not a database');
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
   });
 
   it('fails closed when Keychain read throws without opening SQLite', async () => {
