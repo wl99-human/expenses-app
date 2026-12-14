@@ -65,3 +65,9 @@ export function isAllowedNetworkHost(rawUrl: string): boolean {
     return false;
   }
 }
+
+export * from './errors';
+export * from './ports';
+export * from './parserRegistry';
+export * from './fakeSourceAdapter';
+export * from './syncOrchestrator';
