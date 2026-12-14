@@ -42,7 +42,7 @@
 
 ## Mandatory Verifier Sign-Off
 
-- **Verifier Agent:** `code-reviewer` & `privacy-auditor`
-- **Sign-Off Status:** PENDING
-- **Date / Commit Reviewed:** PENDING
-- **Findings Summary:** PENDING
+- **Verifier Agent:** `code-reviewer` (`m2-reviewer`) & `privacy-auditor` (`m2-privacy`)
+- **Sign-Off Status:** APPROVED
+- **Date / Commit Reviewed:** 2026-12-14 @ `77018fe`
+- **Findings Summary:** 0 Blockers, 0 Majors, 1 Minor non-blocking note (`ProviderParserRegistry.parse` leaves `parser.matches(msg)` outside `try/catch` per M2 Design §4.3). Initial Blocker (`syncOrchestrator.ts` mutex leak when `getBySourceId` threw before `try/finally`) was fixed via TDD (`77018fe`) and re-verified on `77018fe` (`93/93` Jest tests, `100%` Stmts/Branch/Funcs/Lines across `src/domain/` and `src/ingestion/`, `0` `gitleaks` leaks).
