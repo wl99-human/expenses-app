@@ -101,128 +101,130 @@ export class SyncOrchestrator {
     }
 
     this.activeSources.add(adapter.id);
-    const counters: SyncCounters = {
-      insertedCount: 0,
-      duplicateCount: 0,
-      reviewCount: 0,
-      ignoredCount: 0,
-      pagesFetched: 0,
-    };
-
-    const effectiveSignal = options?.signal ?? new AbortController().signal;
-    const initialState = this.storage.syncState.getBySourceId(adapter.id);
-    let persistedCursor: string | null = initialState?.cursor ?? null;
-    let fetchCursor: string | null = persistedCursor;
-    let fetchUpdatedAt: string = initialState?.updatedAt ?? this.now();
-
     try {
-      const startedAt = this.now();
-      this.storage.syncState.upsertState({
-        sourceId: adapter.id,
-        status: 'syncing',
-        lastSyncAt: startedAt,
-        nowIso: startedAt,
-      });
+      const counters: SyncCounters = {
+        insertedCount: 0,
+        duplicateCount: 0,
+        reviewCount: 0,
+        ignoredCount: 0,
+        pagesFetched: 0,
+      };
 
-      let hasRetriedExpiredCheckpoint = false;
+      const effectiveSignal = options?.signal ?? new AbortController().signal;
+      const initialState = this.storage.syncState.getBySourceId(adapter.id);
+      let persistedCursor: string | null = initialState?.cursor ?? null;
+      let fetchCursor: string | null = persistedCursor;
+      let fetchUpdatedAt: string = initialState?.updatedAt ?? this.now();
 
-      while (counters.pagesFetched < maxPages) {
-        if (effectiveSignal.aborted) {
-          throw new SourceAdapterError('SYNC_ABORTED');
-        }
+      try {
+        const startedAt = this.now();
+        this.storage.syncState.upsertState({
+          sourceId: adapter.id,
+          status: 'syncing',
+          lastSyncAt: startedAt,
+          nowIso: startedAt,
+        });
 
-        const cp: SyncCheckpoint | null =
-          fetchCursor !== null
-            ? {
-                sourceId: adapter.id,
-                cursor: fetchCursor,
-                updatedAt: fetchUpdatedAt,
-              }
-            : null;
+        let hasRetriedExpiredCheckpoint = false;
 
-        let page: { messages: RawMessage[]; next: SyncCheckpoint };
-        try {
-          page = await adapter.fetchSince(cp, effectiveSignal);
-        } catch (err) {
-          const code = classifySourceError(err, effectiveSignal);
-          if (code === 'CHECKPOINT_EXPIRED' && !hasRetriedExpiredCheckpoint) {
-            hasRetriedExpiredCheckpoint = true;
-            fetchCursor = null;
-            continue;
+        while (counters.pagesFetched < maxPages) {
+          if (effectiveSignal.aborted) {
+            throw new SourceAdapterError('SYNC_ABORTED');
           }
-          throw new SourceAdapterError(code);
-        }
 
-        counters.pagesFetched += 1;
-        const previousFetchCursor = fetchCursor;
+          const cp: SyncCheckpoint | null =
+            fetchCursor !== null
+              ? {
+                  sourceId: adapter.id,
+                  cursor: fetchCursor,
+                  updatedAt: fetchUpdatedAt,
+                }
+              : null;
 
-        if (page.messages.length > 0) {
-          const rules = this.storage.categories.listRules();
-          for (const msg of page.messages) {
-            if (effectiveSignal.aborted) {
-              throw new SourceAdapterError('SYNC_ABORTED');
+          let page: { messages: RawMessage[]; next: SyncCheckpoint };
+          try {
+            page = await adapter.fetchSince(cp, effectiveSignal);
+          } catch (err) {
+            const code = classifySourceError(err, effectiveSignal);
+            if (code === 'CHECKPOINT_EXPIRED' && !hasRetriedExpiredCheckpoint) {
+              hasRetriedExpiredCheckpoint = true;
+              fetchCursor = null;
+              continue;
             }
-            this.processMessage(msg, rules, counters);
+            throw new SourceAdapterError(code);
+          }
+
+          counters.pagesFetched += 1;
+          const previousFetchCursor = fetchCursor;
+
+          if (page.messages.length > 0) {
+            const rules = this.storage.categories.listRules();
+            for (const msg of page.messages) {
+              if (effectiveSignal.aborted) {
+                throw new SourceAdapterError('SYNC_ABORTED');
+              }
+              this.processMessage(msg, rules, counters);
+            }
+          }
+
+          const cursorAdvanced = page.next.cursor !== previousFetchCursor;
+          if (page.messages.length > 0 || cursorAdvanced) {
+            const checkpointSavedAt = this.now();
+            persistedCursor = page.next.cursor;
+            fetchCursor = page.next.cursor;
+            fetchUpdatedAt = page.next.updatedAt;
+            this.storage.syncState.upsertState({
+              sourceId: adapter.id,
+              cursor: persistedCursor,
+              status: 'syncing',
+              lastSyncAt: checkpointSavedAt,
+              lastSuccessAt: checkpointSavedAt,
+              lastErrorCode: null,
+              nowIso: checkpointSavedAt,
+            });
+          }
+
+          if (page.messages.length === 0 || !cursorAdvanced) {
+            break;
           }
         }
 
-        const cursorAdvanced = page.next.cursor !== previousFetchCursor;
-        if (page.messages.length > 0 || cursorAdvanced) {
-          const checkpointSavedAt = this.now();
-          persistedCursor = page.next.cursor;
-          fetchCursor = page.next.cursor;
-          fetchUpdatedAt = page.next.updatedAt;
-          this.storage.syncState.upsertState({
-            sourceId: adapter.id,
-            cursor: persistedCursor,
-            status: 'syncing',
-            lastSyncAt: checkpointSavedAt,
-            lastSuccessAt: checkpointSavedAt,
-            lastErrorCode: null,
-            nowIso: checkpointSavedAt,
-          });
-        }
+        const finishedAt = this.now();
+        this.storage.syncState.upsertState({
+          sourceId: adapter.id,
+          status: 'idle',
+          lastSuccessAt: finishedAt,
+          lastErrorCode: null,
+          nowIso: finishedAt,
+        });
 
-        if (page.messages.length === 0 || !cursorAdvanced) {
-          break;
-        }
+        return {
+          status: 'completed',
+          sourceId: adapter.id,
+          ...counters,
+          checkpointCursor: persistedCursor,
+          errorCode: null,
+        };
+      } catch (err) {
+        const errorCode = classifySourceError(err, effectiveSignal);
+        const nextStatus =
+          errorCode === 'AUTH_REQUIRED' ? 'auth_required' : 'error';
+        const failedAt = this.now();
+        this.storage.syncState.upsertState({
+          sourceId: adapter.id,
+          status: nextStatus,
+          lastErrorCode: errorCode,
+          nowIso: failedAt,
+        });
+
+        return {
+          status: nextStatus,
+          sourceId: adapter.id,
+          ...counters,
+          checkpointCursor: persistedCursor,
+          errorCode,
+        };
       }
-
-      const finishedAt = this.now();
-      this.storage.syncState.upsertState({
-        sourceId: adapter.id,
-        status: 'idle',
-        lastSuccessAt: finishedAt,
-        lastErrorCode: null,
-        nowIso: finishedAt,
-      });
-
-      return {
-        status: 'completed',
-        sourceId: adapter.id,
-        ...counters,
-        checkpointCursor: persistedCursor,
-        errorCode: null,
-      };
-    } catch (err) {
-      const errorCode = classifySourceError(err, effectiveSignal);
-      const nextStatus =
-        errorCode === 'AUTH_REQUIRED' ? 'auth_required' : 'error';
-      const failedAt = this.now();
-      this.storage.syncState.upsertState({
-        sourceId: adapter.id,
-        status: nextStatus,
-        lastErrorCode: errorCode,
-        nowIso: failedAt,
-      });
-
-      return {
-        status: nextStatus,
-        sourceId: adapter.id,
-        ...counters,
-        checkpointCursor: persistedCursor,
-        errorCode,
-      };
     } finally {
       this.activeSources.delete(adapter.id);
     }

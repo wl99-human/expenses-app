@@ -1067,4 +1067,47 @@ describe('SyncOrchestrator', () => {
     expect(stuckReport.insertedCount).toBe(1);
     expect(stuckReport.pagesFetched).toBe(1);
   });
+
+  it('releases per-sourceId mutex when initial getBySourceId lookup throws', async () => {
+    const storage = createFakeStorage();
+    let shouldThrowLookup = true;
+    const origGetBySourceId = storage.ports.syncState.getBySourceId;
+    const orchestrator = new SyncOrchestrator({
+      parsers: createScriptedParserLookup({}),
+      storage: {
+        ...storage.ports,
+        syncState: {
+          ...storage.ports.syncState,
+          getBySourceId(sourceId) {
+            if (shouldThrowLookup) {
+              shouldThrowLookup = false;
+              throw new Error('DB read failure');
+            }
+            return origGetBySourceId(sourceId);
+          },
+        },
+      },
+      now: () => '2026-12-14T00:55:00.000Z',
+    });
+
+    const adapter: SourceAdapter = {
+      id: 'gmail_lookup_err',
+      async fetchSince() {
+        return {
+          messages: [],
+          next: {
+            sourceId: 'gmail_lookup_err',
+            cursor: 'cursor-1',
+            updatedAt: '2026-12-14T00:55:00.000Z',
+          },
+        };
+      },
+    };
+
+    await expect(orchestrator.sync(adapter)).rejects.toThrow('DB read failure');
+
+    const secondReport = await orchestrator.sync(adapter);
+    expect(secondReport.status).toBe('completed');
+    expect(secondReport.checkpointCursor).toBe('cursor-1');
+  });
 });
