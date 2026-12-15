@@ -1,11 +1,16 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   classifySourceError,
+  DBS_PAYLAH_PARSER_VERSION,
+  DBS_PAYLAH_PROVIDER_ID,
+  DbsPaylahParser,
   FakeSourceAdapter,
   isAllowedNetworkHost,
+  parsePaylahTimestampToUtc,
   ProviderParserRegistry,
   SourceAdapterError,
   SyncOrchestrator,
+  type DbsPaylahParserOptions,
   type IngestionStoragePorts,
   type ParsedTransaction,
   type ParseResult,
@@ -103,14 +108,27 @@ describe('ingestion provider contracts', () => {
     });
   });
 
-  it('re-exports M2 framework classes, error helpers, and port types from src/ingestion/index.ts', () => {
+  it('re-exports M2 framework and M3 DBS PayLah parser exports from src/ingestion/index.ts', () => {
     expect(typeof FakeSourceAdapter).toBe('function');
     expect(typeof ProviderParserRegistry).toBe('function');
     expect(typeof SyncOrchestrator).toBe('function');
     expect(typeof SourceAdapterError).toBe('function');
+    expect(typeof DbsPaylahParser).toBe('function');
+    expect(typeof parsePaylahTimestampToUtc).toBe('function');
+    expect(DBS_PAYLAH_PROVIDER_ID).toBe('dbs-paylah');
+    expect(DBS_PAYLAH_PARSER_VERSION).toBe('dbs-paylah@1.0.0');
     expect(classifySourceError(new SourceAdapterError('AUTH_REQUIRED'))).toBe(
       'AUTH_REQUIRED',
     );
+    expect(parsePaylahTimestampToUtc('01 Jan 2026 12:30 SGT')).toBe(
+      '2026-01-01T04:30:00.000Z',
+    );
+
+    const optionsTypeCheck: DbsPaylahParserOptions = {
+      allowSyntheticSenders: false,
+    };
+    const parserInstance = new DbsPaylahParser(optionsTypeCheck);
+    expect(parserInstance.id).toBe('dbs-paylah');
 
     const portsTypeCheck: IngestionStoragePorts | null = null;
     const reportTypeCheck: SyncReport | null = null;
