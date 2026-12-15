@@ -1,0 +1,15 @@
+From: DBS Alerts <ibanking.alert@example.com>
+To: user@example.com
+Subject: DBS PayLah! - Funds Transfer Sent
+Date: Sat, 03 Jan 2026 19:45:30 +0800
+Message-ID: <synth-003@example.invalid>
+Content-Type: text/plain; charset=UTF-8
+
+Dear Alex Tan,
+
+Transfer Sent via PayLah!
+PayLah! Wallet: xxxx-0000
+Amount: SGD 25.00
+Recipient: Jordan Lee
+Date & Time: 2026-01-03 19:45:30 +08:00
+Transaction Ref: TXN20260103000003

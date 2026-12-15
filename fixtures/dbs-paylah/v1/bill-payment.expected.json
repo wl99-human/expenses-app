@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "ok",
+    "txn": {
+      "providerId": "dbs-paylah",
+      "providerRef": "TXN20260102000002",
+      "kind": "bill_payment",
+      "amountMinor": 8400,
+      "currency": "SGD",
+      "counterparty": "Example Power Ltd",
+      "occurredAt": "2026-01-02T06:15:00.000Z",
+      "parserVersion": "dbs-paylah@1.0.0"
+    }
+  }
+}

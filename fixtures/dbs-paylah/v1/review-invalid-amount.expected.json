@@ -1,0 +1,15 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "review",
+    "reason": "INVALID_AMOUNT",
+    "partial": {
+      "providerId": "dbs-paylah",
+      "parserVersion": "dbs-paylah@1.0.0",
+      "kind": "merchant_payment",
+      "providerRef": "TXN20260108000008",
+      "counterparty": "Cafe Example",
+      "occurredAt": "2026-01-08T03:00:00.000Z"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "review",
+    "reason": "CONFLICTING_TXN_KIND",
+    "partial": {
+      "providerId": "dbs-paylah",
+      "parserVersion": "dbs-paylah@1.0.0",
+      "providerRef": "TXN20260111000011",
+      "amountMinor": 3000,
+      "currency": "SGD",
+      "counterparty": "Shop Example",
+      "occurredAt": "2026-01-11T08:00:00.000Z"
+    }
+  }
+}

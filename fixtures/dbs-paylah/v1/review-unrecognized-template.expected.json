@@ -1,0 +1,15 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "review",
+    "reason": "UNRECOGNIZED_TEMPLATE",
+    "partial": {
+      "providerId": "dbs-paylah",
+      "parserVersion": "dbs-paylah@1.0.0",
+      "providerRef": "TXN20260107000007",
+      "amountMinor": 1500,
+      "currency": "SGD",
+      "occurredAt": "2026-01-07T01:00:00.000Z"
+    }
+  }
+}

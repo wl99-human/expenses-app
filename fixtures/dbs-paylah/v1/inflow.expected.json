@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "ok",
+    "txn": {
+      "providerId": "dbs-paylah",
+      "providerRef": "TXN20260105000005",
+      "kind": "inflow",
+      "amountMinor": 5000,
+      "currency": "SGD",
+      "counterparty": "Sam Lim",
+      "occurredAt": "2026-01-05T10:20:00.000Z",
+      "parserVersion": "dbs-paylah@1.0.0"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "review",
+    "reason": "INVALID_TIMESTAMP",
+    "partial": {
+      "providerId": "dbs-paylah",
+      "parserVersion": "dbs-paylah@1.0.0",
+      "kind": "merchant_payment",
+      "providerRef": "TXN20260109000009",
+      "amountMinor": 1990,
+      "currency": "SGD",
+      "counterparty": "Transit Example"
+    }
+  }
+}
