@@ -42,7 +42,7 @@
 
 ## Mandatory Verifier Sign-Off
 
-- **Verifier Agent:** `code-reviewer` & `privacy-auditor`
-- **Sign-Off Status:** PENDING
-- **Date / Commit Reviewed:** PENDING
-- **Findings Summary:** PENDING
+- **Verifier Agent:** `code-reviewer` (`m3-reviewer`) & `privacy-auditor` (`m3-privacy`)
+- **Sign-Off Status:** APPROVED
+- **Date / Commit Reviewed:** 2026-12-15 @ `3eb2800`
+- **Findings Summary:** 0 Blockers, 0 Majors, 0 Minors (both verifiers approved on board #61 and #62).
