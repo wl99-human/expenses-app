@@ -1,4 +1,5 @@
 import { registerRootComponent } from 'expo';
-import { App } from './src/ui';
+import { App, defineBackgroundGmailSyncTask } from './src/ui';
 
+defineBackgroundGmailSyncTask();
 registerRootComponent(App);
