@@ -197,9 +197,6 @@ describe('backgroundSyncRuntime', () => {
       },
     });
     expect(closeSpy).toHaveBeenCalledTimes(1);
-
-    // Re-open on a fresh Drizzle handle against a second in-memory check? Verify before close or inspect via a new DB?
-    // Wait: node:sqlite closes in-memory DB when closeAsync runs, so let's verify via an async close wrapper or test DB check!
   });
 
   it('swallows sqliteDb.closeAsync errors safely in finally and preserves outcome', async () => {

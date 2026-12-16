@@ -1,6 +1,11 @@
 import type { SourceAdapter } from './index';
 import type { SyncStateRecordPort, SyncStateStoragePort } from './ports';
 import type { SyncReport, SyncRunOptions } from './syncOrchestrator';
+import {
+  buildSyncStatusSummary,
+  type BackgroundAvailability,
+  type SyncStatusSummary,
+} from './syncStatus';
 
 export const DEFAULT_APP_OPEN_COOLDOWN_MS = 60_000 as const;
 export const DEFAULT_FOREGROUND_TIMEOUT_MS = 60_000 as const;
@@ -216,6 +221,18 @@ export class SyncCoordinator {
   /** Returns the persisted sync state record for the bound source adapter, or null. */
   getSyncState(): SyncStateRecordPort | null {
     return this.syncState.getBySourceId(this.adapter.id);
+  }
+
+  /**
+   * Returns a sanitized Settings SyncStatusSummary for the bound source adapter.
+   */
+  getStatusSummary(
+    backgroundAvailability?: BackgroundAvailability,
+  ): SyncStatusSummary {
+    return buildSyncStatusSummary(this.getSyncState(), {
+      sourceId: this.adapter.id,
+      backgroundAvailability,
+    });
   }
 
   private evaluateAppOpenCooldown(): SyncCoordinatorOutcome | null {

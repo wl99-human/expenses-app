@@ -493,4 +493,54 @@ describe('SyncCoordinator', () => {
     expect(outcome.kind).toBe('skipped_cooldown');
     expect(sync).not.toHaveBeenCalled();
   });
+
+  it('builds a sanitized SyncStatusSummary via getStatusSummary()', () => {
+    let current: SyncStateRecordPort | null = null;
+
+    const coordinator = new SyncCoordinator({
+      adapter: makeAdapter('gmail_custom'),
+      orchestrator: { sync: async () => makeSyncReport() },
+      syncState: {
+        getBySourceId: (sourceId) => {
+          expect(sourceId).toBe('gmail_custom');
+          return current;
+        },
+      },
+      isAuthenticated: () => true,
+    });
+
+    expect(coordinator.getStatusSummary()).toEqual({
+      sourceId: 'gmail_custom',
+      status: 'idle',
+      lastSyncAt: null,
+      lastSuccessAt: null,
+      hasCheckpoint: false,
+      needsReconnect: false,
+      canRetry: true,
+      sanitizedErrorCode: null,
+      userMessage: 'Ready to sync.',
+      backgroundAvailability: 'unknown',
+    });
+
+    current = makeSyncState({
+      sourceId: 'gmail_custom',
+      cursor: '456',
+      status: 'idle',
+      lastSyncAt: '2026-12-16T10:00:00.000Z',
+      lastSuccessAt: '2026-12-16T10:00:00.000Z',
+    });
+
+    expect(coordinator.getStatusSummary('available')).toEqual({
+      sourceId: 'gmail_custom',
+      status: 'idle',
+      lastSyncAt: '2026-12-16T10:00:00.000Z',
+      lastSuccessAt: '2026-12-16T10:00:00.000Z',
+      hasCheckpoint: true,
+      needsReconnect: false,
+      canRetry: true,
+      sanitizedErrorCode: null,
+      userMessage: 'Up to date.',
+      backgroundAvailability: 'available',
+    });
+  });
 });
