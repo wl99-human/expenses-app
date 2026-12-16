@@ -1,12 +1,19 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  classifySourceError,
+  FakeSourceAdapter,
   isAllowedNetworkHost,
+  ProviderParserRegistry,
+  SourceAdapterError,
+  SyncOrchestrator,
+  type IngestionStoragePorts,
   type ParsedTransaction,
   type ParseResult,
   type ProviderParser,
   type RawMessage,
   type SourceAdapter,
   type SyncCheckpoint,
+  type SyncReport,
 } from '../index';
 
 describe('ingestion network allowlist', () => {
@@ -94,5 +101,20 @@ describe('ingestion provider contracts', () => {
       status: 'ok',
       txn: expectedTxn,
     });
+  });
+
+  it('re-exports M2 framework classes, error helpers, and port types from src/ingestion/index.ts', () => {
+    expect(typeof FakeSourceAdapter).toBe('function');
+    expect(typeof ProviderParserRegistry).toBe('function');
+    expect(typeof SyncOrchestrator).toBe('function');
+    expect(typeof SourceAdapterError).toBe('function');
+    expect(classifySourceError(new SourceAdapterError('AUTH_REQUIRED'))).toBe(
+      'AUTH_REQUIRED',
+    );
+
+    const portsTypeCheck: IngestionStoragePorts | null = null;
+    const reportTypeCheck: SyncReport | null = null;
+    expect(portsTypeCheck).toBeNull();
+    expect(reportTypeCheck).toBeNull();
   });
 });
