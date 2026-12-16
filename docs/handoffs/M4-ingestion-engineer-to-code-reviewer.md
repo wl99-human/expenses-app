@@ -41,7 +41,7 @@
 
 ## Mandatory Verifier Sign-Off
 
-- **Verifier Agent:** `code-reviewer` & `privacy-auditor`
-- **Sign-Off Status:** PENDING
-- **Date / Commit Reviewed:** PENDING
-- **Findings Summary:** PENDING
+- **Verifier Agent:** `code-reviewer` (`m4-reviewer`) & `privacy-auditor` (`m4-privacy`)
+- **Sign-Off Status:** APPROVED
+- **Date / Commit Reviewed:** 2026-12-16 @ `5d4d416`
+- **Findings Summary:** 0 Blockers, 0 Majors, 2 non-blocking Minors (both verifiers approved on board #77 and #78).
