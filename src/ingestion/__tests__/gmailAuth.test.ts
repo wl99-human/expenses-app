@@ -346,6 +346,22 @@ describe('gmailAuth', () => {
       });
 
       await expect(service2.signIn()).resolves.toEqual({ status: 'cancelled' });
+
+      const customCancelErr = Object.assign(new Error('Custom cancel'), {
+        code: 'CUSTOM_CANCEL',
+      });
+      const sdkCustomCancel = createMockSdk({
+        signIn: jest
+          .fn<() => Promise<SignInResponse>>()
+          .mockRejectedValue(customCancelErr),
+      });
+      const service3 = new GmailAuthService({
+        sdk: sdkCustomCancel,
+        secureStore: createMemoryOAuthStore(),
+        cancelledErrorCode: 'CUSTOM_CANCEL',
+      });
+
+      await expect(service3.signIn()).resolves.toEqual({ status: 'cancelled' });
     });
 
     it('returns access_denied for Testing-mode unapproved tester errors', async () => {
@@ -865,6 +881,16 @@ describe('gmailAuth', () => {
       await expect(service.getAccessToken()).resolves.toBe(
         'default-store-token',
       );
+
+      const serviceWithCustomCancel = new GmailAuthService({
+        cancelledErrorCode: 'CUSTOM_CANCEL',
+      });
+      mockedGoogleSignin.signIn.mockRejectedValueOnce(
+        Object.assign(new Error('Cancelled'), { code: 'CUSTOM_CANCEL' }),
+      );
+      await expect(serviceWithCustomCancel.signIn()).resolves.toEqual({
+        status: 'cancelled',
+      });
     });
   });
 });

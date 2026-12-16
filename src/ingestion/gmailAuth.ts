@@ -1,15 +1,20 @@
-import {
-  GoogleSignin,
-  statusCodes,
-  type ConfigureParams,
-  type GetTokensResponse,
-  type SignInParams,
-  type SignInResponse,
-  type SignInSilentlyResponse,
-  type User,
+import type {
+  ConfigureParams,
+  GetTokensResponse,
+  SignInParams,
+  SignInResponse,
+  SignInSilentlyResponse,
+  User,
 } from '@react-native-google-signin/google-signin';
 import * as SecureStore from 'expo-secure-store';
 import { SourceAdapterError } from './errors';
+
+type GoogleSigninModule = typeof import('@react-native-google-signin/google-signin');
+
+function loadGoogleSigninModule(): GoogleSigninModule {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('@react-native-google-signin/google-signin') as GoogleSigninModule;
+}
 
 export const GMAIL_READONLY_SCOPE =
   'https://www.googleapis.com/auth/gmail.readonly' as const;
@@ -71,6 +76,7 @@ export interface GmailAuthConfigureOptions {
 export interface GmailAuthServiceOptions {
   readonly sdk?: GoogleSigninSdkPort | undefined;
   readonly secureStore?: OAuthSecureStorePort | undefined;
+  readonly cancelledErrorCode?: string | undefined;
 }
 
 interface CachedOAuthSession {
@@ -157,11 +163,11 @@ function readErrorField(error: unknown): { code?: string; message: string } {
   return result;
 }
 
-function isCancelledError(error: unknown): boolean {
+function isCancelledError(error: unknown, cancelledErrorCode: string): boolean {
   const { code } = readErrorField(error);
   return (
     code !== undefined &&
-    new Set(['SIGN_IN_CANCELLED', statusCodes.SIGN_IN_CANCELLED]).has(code)
+    new Set(['SIGN_IN_CANCELLED', cancelledErrorCode]).has(code)
   );
 }
 
@@ -205,9 +211,19 @@ function parseCachedSession(raw: string | null): CachedOAuthSession | null {
 export class GmailAuthService implements GmailTokenProvider {
   private readonly sdk: GoogleSigninSdkPort;
   private readonly secureStore: OAuthSecureStorePort;
+  private readonly cancelledErrorCode: string;
 
   constructor(options: GmailAuthServiceOptions = {}) {
-    this.sdk = options.sdk ?? GoogleSignin;
+    if (options.sdk !== undefined) {
+      this.sdk = options.sdk;
+      this.cancelledErrorCode =
+        options.cancelledErrorCode ?? 'SIGN_IN_CANCELLED';
+    } else {
+      const mod = loadGoogleSigninModule();
+      this.sdk = mod.GoogleSignin;
+      this.cancelledErrorCode =
+        options.cancelledErrorCode ?? mod.statusCodes.SIGN_IN_CANCELLED;
+    }
     this.secureStore = options.secureStore ?? createExpoOAuthSecureStore();
   }
 
@@ -230,7 +246,7 @@ export class GmailAuthService implements GmailTokenProvider {
           ? await this.sdk.signIn(options)
           : await this.sdk.signIn();
     } catch (error) {
-      if (isCancelledError(error)) {
+      if (isCancelledError(error, this.cancelledErrorCode)) {
         return { status: 'cancelled' };
       }
       if (isAccessDeniedError(error)) {
