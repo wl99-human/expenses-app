@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "ok",
+    "txn": {
+      "providerId": "dbs-paylah",
+      "providerRef": "TXN20260101000001",
+      "kind": "merchant_payment",
+      "amountMinor": 1250,
+      "currency": "SGD",
+      "counterparty": "Kopitiam Example",
+      "occurredAt": "2026-01-01T04:30:00.000Z",
+      "parserVersion": "dbs-paylah@1.0.0"
+    }
+  }
+}

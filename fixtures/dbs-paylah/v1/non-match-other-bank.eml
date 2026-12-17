@@ -1,0 +1,12 @@
+From: Alerts <card.alerts@example.invalid>
+To: user@example.com
+Subject: Card Transaction Alert
+Date: Tue, 13 Jan 2026 15:00:00 +0800
+Message-ID: <synth-013@example.invalid>
+Content-Type: text/plain; charset=UTF-8
+
+Dear Alex Tan,
+
+A card transaction of SGD 42.00 was charged to your synthetic card xxxx-0000 at Example Grocer.
+Date & Time: 13 Jan 2026 15:00 SGT
+Transaction Ref: TXN20260113000013

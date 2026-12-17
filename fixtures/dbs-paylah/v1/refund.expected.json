@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "ok",
+    "txn": {
+      "providerId": "dbs-paylah",
+      "providerRef": "TXN20260104000004",
+      "kind": "refund",
+      "amountMinor": 1000,
+      "currency": "SGD",
+      "counterparty": "Example Bookstore",
+      "occurredAt": "2026-01-04T02:00:00.000Z",
+      "parserVersion": "dbs-paylah@1.0.0"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "ok",
+    "txn": {
+      "providerId": "dbs-paylah",
+      "providerRef": null,
+      "kind": "merchant_payment",
+      "amountMinor": 480,
+      "currency": "SGD",
+      "counterparty": "Hawker Stall Example",
+      "occurredAt": "2026-01-06T00:15:00.000Z",
+      "parserVersion": "dbs-paylah@1.0.0"
+    }
+  }
+}

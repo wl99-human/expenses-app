@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "review",
+    "reason": "MISSING_COUNTERPARTY",
+    "partial": {
+      "providerId": "dbs-paylah",
+      "parserVersion": "dbs-paylah@1.0.0",
+      "kind": "merchant_payment",
+      "providerRef": "TXN20260110000010",
+      "amountMinor": 720,
+      "currency": "SGD",
+      "occurredAt": "2026-01-10T06:00:00.000Z"
+    }
+  }
+}

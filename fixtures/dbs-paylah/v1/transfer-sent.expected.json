@@ -1,0 +1,16 @@
+{
+  "matches": true,
+  "parseResult": {
+    "status": "ok",
+    "txn": {
+      "providerId": "dbs-paylah",
+      "providerRef": "TXN20260103000003",
+      "kind": "transfer_sent",
+      "amountMinor": 2500,
+      "currency": "SGD",
+      "counterparty": "Jordan Lee",
+      "occurredAt": "2026-01-03T11:45:30.000Z",
+      "parserVersion": "dbs-paylah@1.0.0"
+    }
+  }
+}
