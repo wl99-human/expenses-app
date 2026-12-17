@@ -32,7 +32,8 @@
   - `M5-T02` (`syncCoordinator.test.ts`): `Cannot find module '../syncCoordinator' from 'src/ingestion/__tests__/syncCoordinator.test.ts'`
   - `M5-T03` (`backgroundSync.test.ts`): `Cannot find module '../backgroundSync' from 'src/ingestion/__tests__/backgroundSync.test.ts'`
   - `M5-T04` (`backgroundSyncRuntime.test.ts` & `index.test.ts`): `Cannot find module '../backgroundSyncRuntime'` & `Expected 60000 Received undefined`
-- **Checks Run:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run test:coverage` (33/33 suites, 208/208 tests; `domain: 100%`, `ingestion: 100%`, `ui: 100%` Stmts/Branch/Funcs/Lines; overall: `99.52%` lines), `npm run test:scripts` (10/10), `npm run privacy-lint` (170 files, 0 errors), `npm run validate:docs` (75 markdown, 426 links), `gitleaks detect --source . --verbose` (135 commits, 0 leaks).
+  - Stage 4 review fix (`syncCoordinator.test.ts`): `TypeError: coordinator.getStatusSummary is not a function`
+- **Checks Run:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run test:coverage` (33/33 suites, 209/209 tests; `domain: 100%`, `ingestion: 100%`, `ui: 100%` Stmts/Branch/Funcs/Lines; overall: `99.52%` lines), `npm run test:scripts` (10/10), `npm run privacy-lint` (171 files, 0 errors), `npm run validate:docs` (76 markdown, 427 links), `gitleaks detect --source . --verbose` (138 commits, 0 leaks).
 - **Git Working Tree:** Clean after handoff commit
 
 ## Receiving Agent Next Steps
@@ -42,7 +43,7 @@
 
 ## Mandatory Verifier Sign-Off
 
-- **Verifier Agent:** `code-reviewer` & `privacy-auditor`
-- **Sign-Off Status:** PENDING
-- **Date / Commit Reviewed:** PENDING
-- **Findings Summary:** PENDING
+- **Verifier Agent:** `code-reviewer` (`m5-reviewer`) & `privacy-auditor` (`m5-privacy`)
+- **Sign-Off Status:** APPROVED
+- **Date / Commit Reviewed:** 2026-12-16 @ `058d077`
+- **Findings Summary:** 0 Blockers, 0 Majors, 0 Minors (re-verified on board #95 and #96 after `SyncCoordinator.getStatusSummary()` fix).
