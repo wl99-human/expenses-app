@@ -76,3 +76,6 @@ export * from './dbsPaylahParser';
 export * from './gmailAuth';
 export * from './gmailMime';
 export * from './gmailSourceAdapter';
+export * from './syncStatus';
+export * from './syncCoordinator';
+export * from './backgroundSync';

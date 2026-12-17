@@ -1,18 +1,30 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  BACKGROUND_TASK_RESULT_FAILED,
+  BACKGROUND_TASK_RESULT_SUCCESS,
+  BackgroundSyncScheduler,
   buildDbsPaylahGmailQuery,
+  buildSyncStatusSummary,
   classifySourceError,
+  createExpoBackgroundTaskPort,
   createExpoOAuthSecureStore,
+  createExpoTaskManagerPort,
   DBS_PAYLAH_PARSER_VERSION,
   DBS_PAYLAH_PROVIDER_ID,
   DbsPaylahParser,
   decodeBase64UrlToUtf8,
+  DEFAULT_APP_OPEN_COOLDOWN_MS,
+  DEFAULT_BACKGROUND_INTERVAL_MINUTES,
+  DEFAULT_BACKGROUND_TIMEOUT_MS,
+  DEFAULT_FOREGROUND_TIMEOUT_MS,
   DEFAULT_INITIAL_LOOKBACK_DAYS,
   DEFAULT_MAX_MESSAGES_PER_PAGE,
   extractGmailBodyText,
   extractGmailHeader,
   FakeSourceAdapter,
+  getSanitizedSyncMessage,
   GMAIL_API_BASE_URL,
+  GMAIL_BACKGROUND_SYNC_TASK,
   GMAIL_KEYCHAIN_ACCESSIBILITY,
   GMAIL_OAUTH_KEYCHAIN_ITEM,
   GMAIL_READONLY_SCOPE,
@@ -20,14 +32,26 @@ import {
   GmailAuthService,
   GmailSourceAdapter,
   isAllowedNetworkHost,
+  isKnownSourceErrorCode,
   isVerifiedDbsAlertSender,
   mapGmailMessageToRawMessage,
+  mapSyncOutcomeToBackgroundResult,
+  MIN_BACKGROUND_INTERVAL_MINUTES,
   parsePaylahTimestampToUtc,
   ProviderParserRegistry,
   SourceAdapterError,
   stripHtmlToPlainText,
+  SyncCoordinator,
   SyncOrchestrator,
+  type BackgroundAvailability,
+  type BackgroundSyncExecutor,
+  type BackgroundSyncSchedulerOptions,
+  type BackgroundTaskModulePort,
+  type BackgroundTaskRegistrationResult,
+  type BackgroundTaskResultCode,
+  type BackgroundTaskStatusCode,
   type BuildDbsPaylahGmailQueryOptions,
+  type BuildSyncStatusSummaryOptions,
   type DbsPaylahParserOptions,
   type GmailApiMessage,
   type GmailAuthConfigureOptions,
@@ -48,9 +72,17 @@ import {
   type ParseResult,
   type ProviderParser,
   type RawMessage,
+  type RegisterBackgroundSyncOptions,
   type SourceAdapter,
   type SyncCheckpoint,
+  type SyncCoordinatorOptions,
+  type SyncCoordinatorOutcome,
+  type SyncCoordinatorTriggerOptions,
+  type SyncExecutor,
   type SyncReport,
+  type SyncStatusSummary,
+  type SyncTriggerReason,
+  type TaskManagerModulePort,
 } from '../index';
 
 describe('ingestion network allowlist', () => {
@@ -240,5 +272,74 @@ describe('ingestion provider contracts', () => {
     expect(
       mapGmailMessageToRawMessage({ id: 'm1', internalDate: '0' }).sourceId,
     ).toBe('gmail');
+  });
+
+  it('re-exports M5 SyncStatusSummary, SyncCoordinator, and BackgroundSyncScheduler exports from src/ingestion/index.ts', () => {
+    expect(DEFAULT_APP_OPEN_COOLDOWN_MS).toBe(60_000);
+    expect(DEFAULT_FOREGROUND_TIMEOUT_MS).toBe(60_000);
+    expect(DEFAULT_BACKGROUND_TIMEOUT_MS).toBe(20_000);
+    expect(GMAIL_BACKGROUND_SYNC_TASK).toBe(
+      'com.wl99human.expensesapp.gmail-sync',
+    );
+    expect(MIN_BACKGROUND_INTERVAL_MINUTES).toBe(15);
+    expect(DEFAULT_BACKGROUND_INTERVAL_MINUTES).toBe(15);
+    expect(BACKGROUND_TASK_RESULT_SUCCESS).toBe(1);
+    expect(BACKGROUND_TASK_RESULT_FAILED).toBe(2);
+
+    expect(typeof isKnownSourceErrorCode).toBe('function');
+    expect(typeof getSanitizedSyncMessage).toBe('function');
+    expect(typeof buildSyncStatusSummary).toBe('function');
+    expect(typeof SyncCoordinator).toBe('function');
+    expect(typeof createExpoBackgroundTaskPort).toBe('function');
+    expect(typeof createExpoTaskManagerPort).toBe('function');
+    expect(typeof mapSyncOutcomeToBackgroundResult).toBe('function');
+    expect(typeof BackgroundSyncScheduler).toBe('function');
+
+    expect(isKnownSourceErrorCode('NETWORK_OFFLINE')).toBe(true);
+    expect(getSanitizedSyncMessage('idle', null)).toBe('Up to date.');
+    expect(buildSyncStatusSummary(null).status).toBe('idle');
+    expect(
+      mapSyncOutcomeToBackgroundResult({
+        kind: 'skipped_unauthenticated',
+        trigger: 'background',
+      }),
+    ).toBe(BACKGROUND_TASK_RESULT_SUCCESS);
+
+    const m5TypeChecks: {
+      availability: BackgroundAvailability | null;
+      summary: SyncStatusSummary | null;
+      summaryOpts: BuildSyncStatusSummaryOptions | null;
+      trigger: SyncTriggerReason | null;
+      executor: SyncExecutor | null;
+      triggerOpts: SyncCoordinatorTriggerOptions | null;
+      coordOpts: SyncCoordinatorOptions | null;
+      outcome: SyncCoordinatorOutcome | null;
+      resultCode: BackgroundTaskResultCode | null;
+      statusCode: BackgroundTaskStatusCode | null;
+      bgPort: BackgroundTaskModulePort | null;
+      tmPort: TaskManagerModulePort | null;
+      bgExec: BackgroundSyncExecutor | null;
+      regResult: BackgroundTaskRegistrationResult | null;
+      regOpts: RegisterBackgroundSyncOptions | null;
+      schedOpts: BackgroundSyncSchedulerOptions | null;
+    } = {
+      availability: null,
+      summary: null,
+      summaryOpts: null,
+      trigger: null,
+      executor: null,
+      triggerOpts: null,
+      coordOpts: null,
+      outcome: null,
+      resultCode: null,
+      statusCode: null,
+      bgPort: null,
+      tmPort: null,
+      bgExec: null,
+      regResult: null,
+      regOpts: null,
+      schedOpts: null,
+    };
+    expect(m5TypeChecks.summary).toBeNull();
   });
 });
