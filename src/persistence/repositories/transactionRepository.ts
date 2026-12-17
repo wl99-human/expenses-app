@@ -42,20 +42,35 @@ export interface UpdateTransactionUserFields {
   readonly isExcluded?: boolean | undefined;
 }
 
-function getMonthRangeUtc(yearMonth: string): {
+/**
+ * Computes UTC ISO bounds `[startIso, endExclusiveIso)` for a calendar `YYYY-MM`
+ * shifted by `timezoneOffsetMinutes` (e.g. `+480` for Asia/Singapore `+08:00`).
+ */
+export function getMonthRangeUtc(
+  yearMonth: string,
+  timezoneOffsetMinutes = 0,
+): {
   readonly startIso: string;
   readonly endExclusiveIso: string;
 } {
+  if (!Number.isFinite(timezoneOffsetMinutes)) {
+    throw new Error(
+      `Invalid timezoneOffsetMinutes: ${String(timezoneOffsetMinutes)}`,
+    );
+  }
   const match = YEAR_MONTH_RE.exec(yearMonth);
   if (!match) {
     throw new Error(`Invalid yearMonth "${yearMonth}"; expected YYYY-MM`);
   }
   const year = Number(match[1]);
   const month = Number(match[2]);
-  const startIso = `${yearMonth}-01T00:00:00.000Z`;
   const nextYear = month === 12 ? year + 1 : year;
   const nextMonth = month === 12 ? 1 : month + 1;
-  const endExclusiveIso = `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}-01T00:00:00.000Z`;
+  const offsetMs = timezoneOffsetMinutes * 60_000;
+  const startIso = new Date(Date.UTC(year, month - 1, 1) - offsetMs).toISOString();
+  const endExclusiveIso = new Date(
+    Date.UTC(nextYear, nextMonth - 1, 1) - offsetMs,
+  ).toISOString();
   return { startIso, endExclusiveIso };
 }
 
@@ -150,8 +165,11 @@ export class TransactionRepository {
     );
   }
 
-  listByMonth(yearMonth: string): TransactionRow[] {
-    const { startIso, endExclusiveIso } = getMonthRangeUtc(yearMonth);
+  listByMonth(yearMonth: string, timezoneOffsetMinutes = 0): TransactionRow[] {
+    const { startIso, endExclusiveIso } = getMonthRangeUtc(
+      yearMonth,
+      timezoneOffsetMinutes,
+    );
     return this.db
       .select()
       .from(transactions)
@@ -199,8 +217,15 @@ export class TransactionRepository {
     return updated ?? null;
   }
 
-  getMonthlySpendTotalMinor(yearMonth: string, currency = 'SGD'): number {
-    const { startIso, endExclusiveIso } = getMonthRangeUtc(yearMonth);
+  getMonthlySpendTotalMinor(
+    yearMonth: string,
+    currency = 'SGD',
+    timezoneOffsetMinutes = 0,
+  ): number {
+    const { startIso, endExclusiveIso } = getMonthRangeUtc(
+      yearMonth,
+      timezoneOffsetMinutes,
+    );
     const normalizedCurrency = normalizeCurrency(currency);
     const row = this.db
       .select({
