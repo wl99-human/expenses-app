@@ -443,7 +443,9 @@ export function createAppRuntime(
       !e2eInitialSeeded &&
       activeCtx.fakeAdapter !== null
     ) {
-      activeCtx.fakeAdapter.enqueueMessages(createE2EInitialBatchMessages());
+      activeCtx.fakeAdapter.enqueueMessages(
+        createE2EInitialBatchMessages(formatCurrentSgtYearMonth(nowMs())),
+      );
       e2eInitialSeeded = true;
     }
   }
@@ -469,7 +471,9 @@ export function createAppRuntime(
       !e2eRefreshEnqueued &&
       activeCtx.fakeAdapter !== null
     ) {
-      activeCtx.fakeAdapter.enqueueMessages(createE2ERefreshBatchMessages());
+      activeCtx.fakeAdapter.enqueueMessages(
+        createE2ERefreshBatchMessages(formatCurrentSgtYearMonth(nowMs())),
+      );
       e2eRefreshEnqueued = true;
     }
 
