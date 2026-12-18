@@ -292,3 +292,72 @@ test('6. rejects real/non-example email addresses across src/, fixtures/, docs/,
     }
   );
 });
+
+test('7. rejects EXPO_PUBLIC_E2E_FAKE_GMAIL in eas.json preview or production profiles and allows it in e2e-simulator', () => {
+  for (const profileName of ['preview', 'production']) {
+    for (const flagValue of ['1', '0']) {
+      withTempRepo(
+        {
+          'eas.json': JSON.stringify({
+            build: {
+              'development-simulator': {
+                extends: 'development',
+                ios: { simulator: true },
+              },
+              'e2e-simulator': {
+                extends: 'development-simulator',
+                env: { EXPO_PUBLIC_E2E_FAKE_GMAIL: '1' },
+              },
+              [profileName]: {
+                env: { EXPO_PUBLIC_E2E_FAKE_GMAIL: flagValue },
+              },
+            },
+          }),
+        },
+        (dir) => {
+          const result = runPrivacyLint(dir);
+          assert.equal(
+            result.ok,
+            false,
+            `Expected ${profileName} with EXPO_PUBLIC_E2E_FAKE_GMAIL=${flagValue} to fail`
+          );
+          assert.ok(
+            result.errors.some(
+              (err) =>
+                err.includes(profileName) &&
+                err.includes('EXPO_PUBLIC_E2E_FAKE_GMAIL')
+            ),
+            JSON.stringify(result.errors)
+          );
+        }
+      );
+    }
+  }
+
+  withTempRepo(
+    {
+      'eas.json': JSON.stringify({
+        build: {
+          'development-simulator': {
+            extends: 'development',
+            ios: { simulator: true },
+          },
+          'e2e-simulator': {
+            extends: 'development-simulator',
+            env: { EXPO_PUBLIC_E2E_FAKE_GMAIL: '1' },
+          },
+          preview: {
+            distribution: 'internal',
+          },
+          production: {
+            autoIncrement: true,
+          },
+        },
+      }),
+    },
+    (dir) => {
+      const result = runPrivacyLint(dir);
+      assert.equal(result.ok, true, JSON.stringify(result.errors));
+    }
+  );
+});

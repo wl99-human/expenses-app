@@ -233,6 +233,32 @@ function checkAppConfig(rootDir, errors, scanned) {
   }
 }
 
+function checkEasConfig(rootDir, errors, scanned) {
+  const easPath = path.join(rootDir, 'eas.json');
+  if (!fs.existsSync(easPath)) return;
+  scanned.add(easPath);
+
+  let easConfig;
+  try {
+    easConfig = JSON.parse(fs.readFileSync(easPath, 'utf8'));
+  } catch (err) {
+    errors.push(`eas.json: failed to parse JSON (${err.message})`);
+    return;
+  }
+
+  for (const profileName of ['preview', 'production']) {
+    const profile = easConfig?.build?.[profileName];
+    if (
+      profile?.env &&
+      Object.prototype.hasOwnProperty.call(profile.env, 'EXPO_PUBLIC_E2E_FAKE_GMAIL')
+    ) {
+      errors.push(
+        `eas.json: build.${profileName}.env must not define EXPO_PUBLIC_E2E_FAKE_GMAIL (restricted to e2e-simulator builds).`
+      );
+    }
+  }
+}
+
 function checkSrcCode(rootDir, errors, scanned) {
   const srcDir = path.join(rootDir, 'src');
   const files = walkFiles(srcDir).filter((filePath) =>
@@ -318,6 +344,7 @@ export function runPrivacyLint(rootDir) {
 
   checkPackageJson(resolvedRoot, errors, scanned);
   checkAppConfig(resolvedRoot, errors, scanned);
+  checkEasConfig(resolvedRoot, errors, scanned);
   checkSrcCode(resolvedRoot, errors, scanned);
   checkSyntheticEmails(resolvedRoot, errors, scanned);
 

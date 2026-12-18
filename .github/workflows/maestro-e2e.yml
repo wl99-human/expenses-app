@@ -1,0 +1,121 @@
+name: Maestro iOS E2E
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch: {}
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maestro-e2e-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maestro-ios-e2e:
+    name: Maestro iOS Simulator E2E
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'release') ||
+      startsWith(github.head_ref, 'release/')
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run static preflight checks
+        run: |
+          npm run validate:maestro
+          npm run privacy-lint
+
+      - name: Prebuild iOS native project for E2E
+        env:
+          EXPO_PUBLIC_E2E_FAKE_GMAIL: "1"
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Select available iOS Simulator
+        run: |
+          SIMULATOR_UDID=$(node -e '
+            const { execSync } = require("node:child_process");
+            const raw = execSync("xcrun simctl list devices available -j", { encoding: "utf8" });
+            const parsed = JSON.parse(raw);
+            const runtimes = Object.entries(parsed.devices || {})
+              .filter(([runtime]) => runtime.includes("SimRuntime.iOS-"))
+              .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
+            for (const [, devices] of runtimes) {
+              const iphone = devices.find((d) => d.isAvailable && d.name.includes("iPhone"));
+              if (iphone) {
+                console.log(iphone.udid);
+                process.exit(0);
+              }
+            }
+            process.exit(1);
+          ')
+          echo "SIMULATOR_UDID=$SIMULATOR_UDID" >> "$GITHUB_ENV"
+
+      - name: Build Debug iOS Simulator binary
+        env:
+          EXPO_PUBLIC_E2E_FAKE_GMAIL: "1"
+          FORCE_BUNDLING: "1"
+        run: |
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "No .xcworkspace found in ios/"
+            exit 1
+          fi
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$SIMULATOR_UDID" \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Boot Simulator, install app, and run Maestro E2E flows
+        env:
+          EXPO_PUBLIC_E2E_FAKE_GMAIL: "1"
+        run: |
+          xcrun simctl boot "$SIMULATOR_UDID" || true
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          APP_PATH=$(find ios/build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "Built .app binary not found under ios/build/Build/Products/Debug-iphonesimulator"
+            exit 1
+          fi
+          xcrun simctl install "$SIMULATOR_UDID" "$APP_PATH"
+          mkdir -p .maestro/artifacts
+          maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml
+
+      - name: Upload Maestro artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-ios-artifacts
+          path: .maestro/artifacts
+          if-no-files-found: warn

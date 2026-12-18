@@ -14,6 +14,12 @@
         "simulator": true
       }
     },
+    "e2e-simulator": {
+      "extends": "development-simulator",
+      "env": {
+        "EXPO_PUBLIC_E2E_FAKE_GMAIL": "1"
+      }
+    },
     "preview": {
       "distribution": "internal"
     },
