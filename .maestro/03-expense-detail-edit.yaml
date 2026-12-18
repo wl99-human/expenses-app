@@ -1,0 +1,54 @@
+appId: com.wl99human.expensesapp
+---
+# Flow 03: Expense Detail editing (category, remember choice, note, exclude toggle) updates monthly total.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 15000
+- tapOn:
+    id: "onboarding-connect-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 15000
+- assertVisible:
+    id: "expense-list-monthly-total"
+    text: "SGD 121.50"
+- tapOn: "Kopitiam Example"
+- extendedWaitUntil:
+    visible:
+      id: "expense-detail-screen"
+    timeout: 10000
+- assertVisible:
+    id: "expense-detail-kind-badge"
+- assertVisible:
+    id: "expense-detail-parser-version"
+- tapOn:
+    id: "detail-category-cat_groceries"
+- tapOn:
+    id: "expense-detail-remember-switch"
+- tapOn:
+    id: "expense-detail-note-input"
+- inputText: "Shared lunch split"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "expense-detail-exclude-switch"
+    direction: DOWN
+- tapOn:
+    id: "expense-detail-exclude-switch"
+- scrollUntilVisible:
+    element:
+      id: "expense-detail-save-button"
+    direction: DOWN
+- tapOn:
+    id: "expense-detail-save-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 10000
+- assertVisible:
+    id: "expense-list-monthly-total"
+    text: "SGD 109.00"

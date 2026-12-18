@@ -1,0 +1,45 @@
+appId: com.wl99human.expensesapp
+---
+# Flow 02: Spend vs non-spend totals, Needs-Review badge, and pull-to-refresh incremental sync.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 15000
+- tapOn:
+    id: "onboarding-connect-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 15000
+- assertVisible:
+    id: "expense-list-monthly-total"
+    text: "SGD 121.50"
+- assertVisible:
+    id: "expense-list-needs-review-badge"
+- scrollUntilVisible:
+    element:
+      text: "Merchant Refund Example"
+    direction: DOWN
+- assertVisible: "Refund · Not counted in spend"
+- scrollUntilVisible:
+    element:
+      text: "Wallet Top-Up Example"
+    direction: DOWN
+- assertVisible: "Inflow · Not counted in spend"
+- scrollUntilVisible:
+    element:
+      text: "Kopitiam Example"
+    direction: UP
+- swipe:
+    from:
+      id: "expense-list-section-list"
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      text: "Toast Box Example"
+    timeout: 15000
+- assertVisible:
+    id: "expense-list-monthly-total"
+    text: "SGD 128.30"
