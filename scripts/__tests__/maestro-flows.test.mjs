@@ -367,3 +367,33 @@ test('12. uses regex substring matchers for concatenated iOS Pressable labels in
   assert.match(flow02, /\.\*Toast Box Example\.\*/);
   assert.match(flow03, /\.\*Kopitiam Example\.\*/);
 });
+
+test('13. toggles and verifies expense-detail-exclude-switch before opening the keyboard in 03-expense-detail-edit.yaml', () => {
+  const flow03 = fs.readFileSync(
+    path.join(REPO_ROOT, '.maestro', '03-expense-detail-edit.yaml'),
+    'utf8'
+  );
+
+  const excludeTapIdx = flow03.indexOf('- tapOn:\n    id: "expense-detail-exclude-switch"');
+  const altExcludeTapIdx = flow03.indexOf('- tapOn:\r\n    id: "expense-detail-exclude-switch"');
+  const resolvedExcludeIdx = excludeTapIdx !== -1 ? excludeTapIdx : altExcludeTapIdx;
+  const noteTapIdx = flow03.indexOf('- tapOn:\n    id: "expense-detail-note-input"');
+  const altNoteTapIdx = flow03.indexOf('- tapOn:\r\n    id: "expense-detail-note-input"');
+  const resolvedNoteIdx = noteTapIdx !== -1 ? noteTapIdx : altNoteTapIdx;
+
+  assert.ok(resolvedExcludeIdx !== -1, 'Expected tapOn for expense-detail-exclude-switch');
+  assert.ok(resolvedNoteIdx !== -1, 'Expected tapOn for expense-detail-note-input');
+  assert.ok(
+    resolvedExcludeIdx < resolvedNoteIdx,
+    'expense-detail-exclude-switch must be toggled before opening keyboard on expense-detail-note-input'
+  );
+  assert.match(
+    flow03,
+    /id:\s*"expense-detail-remember-switch"[\s\S]{0,80}text:\s*"1"/
+  );
+  assert.match(
+    flow03,
+    /id:\s*"expense-detail-exclude-switch"[\s\S]{0,80}text:\s*"1"/
+  );
+  assert.doesNotMatch(flow03, /- tapOn:\s*"Note"/);
+});

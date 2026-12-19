@@ -35,22 +35,34 @@ appId: com.wl99human.expensesapp
     element:
       id: "expense-detail-remember-switch"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "expense-detail-remember-switch"
-- scrollUntilVisible:
-    element:
-      id: "expense-detail-note-input"
-    direction: DOWN
-- tapOn:
-    id: "expense-detail-note-input"
-- inputText: "Shared lunch split"
-- tapOn: "Note"
+- assertVisible:
+    id: "expense-detail-remember-switch"
+    text: "1"
 - scrollUntilVisible:
     element:
       id: "expense-detail-exclude-switch"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "expense-detail-exclude-switch"
+- assertVisible:
+    id: "expense-detail-exclude-switch"
+    text: "1"
+- scrollUntilVisible:
+    element:
+      id: "expense-detail-note-input"
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: "expense-detail-note-input"
+- inputText: "Shared lunch split"
+- swipe:
+    start: "50%, 35%"
+    end: "50%, 15%"
+    duration: 300
 - scrollUntilVisible:
     element:
       id: "expense-detail-save-button"
