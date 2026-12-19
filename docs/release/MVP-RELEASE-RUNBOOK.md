@@ -79,8 +79,8 @@ Workflow steps:
 1. Static preflight: `npm run validate:maestro` (`5/5` flows) and `npm run privacy-lint`.
 2. Native iOS prebuild with fake Gmail adapter enabled: `EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean`.
 3. Available iPhone Simulator selection (`xcrun simctl list devices available -j`).
-4. Simulator Debug build via `xcodebuild` (`FORCE_BUNDLING=1`, `CODE_SIGNING_ALLOWED=NO`).
-5. Maestro CLI install + execution of all 5 flows: `maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml`.
+4. Simulator Release build via `xcodebuild` (`-configuration Release`, `-sdk iphonesimulator`, `CODE_SIGNING_ALLOWED=NO`), which compiles out the `expo-dev-client` launcher and embeds the JS bundle with `EXPO_PUBLIC_E2E_FAKE_GMAIL=1` inlined.
+5. Maestro CLI install + execution of all 5 flows: `maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts`.
 6. Uploads `maestro-ios-artifacts` (`.maestro/artifacts`) even on failure for screenshot/log triage.
 
 ### 3.2 Local macOS Simulator Execution
@@ -92,9 +92,9 @@ npm run validate:maestro
 # 2. Prebuild iOS native project with E2E synthetic Gmail adapter
 EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean
 
-# 3. Boot an iOS Simulator, build Debug binary, and run Maestro
-EXPO_PUBLIC_E2E_FAKE_GMAIL=1 FORCE_BUNDLING=1 npx expo run:ios --configuration Debug
-maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml
+# 3. Boot an iOS Simulator, build Release binary, and run Maestro
+EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo run:ios --configuration Release
+maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts
 ```
 
 ---

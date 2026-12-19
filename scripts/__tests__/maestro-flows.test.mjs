@@ -313,3 +313,14 @@ test('8. passes cleanly on this repository real .maestro/ flows and src/ui/testI
   assert.equal(result.ok, true, JSON.stringify(result.errors, null, 2));
   assert.equal(result.errors.length, 0);
 });
+
+test('9. enforces Release simulator build and debug-output artifacts in .github/workflows/maestro-e2e.yml', () => {
+  const workflowPath = path.join(REPO_ROOT, '.github', 'workflows', 'maestro-e2e.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+
+  assert.match(workflow, /-configuration Release\b/);
+  assert.doesNotMatch(workflow, /-configuration Debug\b/);
+  assert.match(workflow, /ios\/build\/Build\/Products\/Release-iphonesimulator/);
+  assert.doesNotMatch(workflow, /ios\/build\/Build\/Products\/Debug-iphonesimulator/);
+  assert.match(workflow, /maestro test \.maestro\/[^\r\n]*--debug-output \.maestro\/artifacts\b/);
+});

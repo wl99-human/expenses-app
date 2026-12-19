@@ -72,10 +72,9 @@ jobs:
           ')
           echo "SIMULATOR_UDID=$SIMULATOR_UDID" >> "$GITHUB_ENV"
 
-      - name: Build Debug iOS Simulator binary
+      - name: Build Release iOS Simulator binary
         env:
           EXPO_PUBLIC_E2E_FAKE_GMAIL: "1"
-          FORCE_BUNDLING: "1"
         run: |
           WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
           if [ -z "$WORKSPACE" ]; then
@@ -86,7 +85,7 @@ jobs:
           xcodebuild \
             -workspace "$WORKSPACE" \
             -scheme "$SCHEME" \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphonesimulator \
             -destination "id=$SIMULATOR_UDID" \
             -derivedDataPath ios/build \
@@ -103,14 +102,14 @@ jobs:
         run: |
           xcrun simctl boot "$SIMULATOR_UDID" || true
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
-          APP_PATH=$(find ios/build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          APP_PATH=$(find ios/build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
           if [ -z "$APP_PATH" ]; then
-            echo "Built .app binary not found under ios/build/Build/Products/Debug-iphonesimulator"
+            echo "Built .app binary not found under ios/build/Build/Products/Release-iphonesimulator"
             exit 1
           fi
           xcrun simctl install "$SIMULATOR_UDID" "$APP_PATH"
           mkdir -p .maestro/artifacts
-          maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml
+          maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts
 
       - name: Upload Maestro artifacts
         if: always()
