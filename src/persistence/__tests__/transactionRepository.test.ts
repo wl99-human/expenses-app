@@ -3,7 +3,10 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { openEncryptedDatabase } from '../database';
 import { DB_KEYCHAIN_ITEM, type SecureStoreAdapter } from '../keychain';
-import { TransactionRepository } from '../repositories/transactionRepository';
+import {
+  getMonthRangeUtc,
+  TransactionRepository,
+} from '../repositories/transactionRepository';
 import * as schema from '../schema';
 import { createNodeSqliteTestDatabase } from './helpers/nodeSqliteAdapter';
 
@@ -326,6 +329,102 @@ describe('TransactionRepository', () => {
       expect(() => repo.getMonthlySpendTotalMinor('2026-12', 'INVALID')).toThrow(
         /Invalid ISO-4217 currency code/,
       );
+    } finally {
+      nodeDb.closeSync();
+    }
+  });
+
+  it('shifts month UTC boundaries by timezoneOffsetMinutes (+480 SGT) and rejects non-finite offsets', async () => {
+    const { nodeDb, repo } = await createTestContext();
+    try {
+      expect(getMonthRangeUtc('2026-12')).toEqual({
+        startIso: '2026-12-01T00:00:00.000Z',
+        endExclusiveIso: '2027-01-01T00:00:00.000Z',
+      });
+      expect(getMonthRangeUtc('2026-12', 480)).toEqual({
+        startIso: '2026-11-30T16:00:00.000Z',
+        endExclusiveIso: '2026-12-31T16:00:00.000Z',
+      });
+
+      // 2026-11-30 23:59:59 SGT -> stays in 2026-11
+      repo.insertIfNew({
+        id: 'txn_sgt_nov_end',
+        sourceId: 'gmail_default',
+        sourceMessageId: 'msg_sgt_nov_end',
+        providerId: 'dbs_paylah',
+        providerRef: 'REF-SGT-NOV',
+        kind: 'merchant_payment',
+        amountMinor: 1100,
+        currency: 'SGD',
+        counterparty: 'Late Nov SGT',
+        occurredAt: '2026-11-30T15:59:59.000Z',
+        parserVersion: 'dbs-paylah@1.0.0',
+      });
+
+      // 2026-12-01 00:00:00 SGT -> moves into 2026-12 under +480
+      repo.insertIfNew({
+        id: 'txn_sgt_dec_start',
+        sourceId: 'gmail_default',
+        sourceMessageId: 'msg_sgt_dec_start',
+        providerId: 'dbs_paylah',
+        providerRef: 'REF-SGT-DEC-START',
+        kind: 'merchant_payment',
+        amountMinor: 2200,
+        currency: 'SGD',
+        counterparty: 'Midnight Dec SGT',
+        occurredAt: '2026-11-30T16:00:00.000Z',
+        parserVersion: 'dbs-paylah@1.0.0',
+      });
+
+      // 2026-12-31 23:59:59 SGT -> stays in 2026-12 under +480
+      repo.insertIfNew({
+        id: 'txn_sgt_dec_end',
+        sourceId: 'gmail_default',
+        sourceMessageId: 'msg_sgt_dec_end',
+        providerId: 'dbs_paylah',
+        providerRef: 'REF-SGT-DEC-END',
+        kind: 'bill_payment',
+        amountMinor: 3300,
+        currency: 'SGD',
+        counterparty: 'New Year Eve SGT',
+        occurredAt: '2026-12-31T15:59:59.000Z',
+        parserVersion: 'dbs-paylah@1.0.0',
+      });
+
+      // 2027-01-01 00:00:00 SGT -> moves into 2027-01 under +480
+      repo.insertIfNew({
+        id: 'txn_sgt_jan_start',
+        sourceId: 'gmail_default',
+        sourceMessageId: 'msg_sgt_jan_start',
+        providerId: 'dbs_paylah',
+        providerRef: 'REF-SGT-JAN-START',
+        kind: 'merchant_payment',
+        amountMinor: 4400,
+        currency: 'SGD',
+        counterparty: 'Jan SGT',
+        occurredAt: '2026-12-31T16:00:00.000Z',
+        parserVersion: 'dbs-paylah@1.0.0',
+      });
+
+      expect(repo.listByMonth('2026-11', 480).map((r) => r.id)).toEqual([
+        'txn_sgt_nov_end',
+      ]);
+      expect(repo.listByMonth('2026-12', 480).map((r) => r.id)).toEqual([
+        'txn_sgt_dec_end',
+        'txn_sgt_dec_start',
+      ]);
+      expect(repo.getMonthlySpendTotalMinor('2026-11', 'SGD', 480)).toBe(1100);
+      expect(repo.getMonthlySpendTotalMinor('2026-12', 'SGD', 480)).toBe(5500);
+
+      expect(() => getMonthRangeUtc('2026-12', Number.NaN)).toThrow(
+        /timezoneOffsetMinutes/,
+      );
+      expect(() => repo.listByMonth('2026-12', Number.POSITIVE_INFINITY)).toThrow(
+        /timezoneOffsetMinutes/,
+      );
+      expect(() =>
+        repo.getMonthlySpendTotalMinor('2026-12', 'SGD', Number.NEGATIVE_INFINITY),
+      ).toThrow(/timezoneOffsetMinutes/);
     } finally {
       nodeDb.closeSync();
     }
