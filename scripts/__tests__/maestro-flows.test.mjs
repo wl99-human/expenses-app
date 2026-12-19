@@ -325,11 +325,13 @@ test('9. enforces Release simulator build and debug-output artifacts in .github/
   assert.match(workflow, /maestro test \.maestro\/[^\r\n]*--debug-output \.maestro\/artifacts\b/);
 });
 
-test('10. selects Xcode 26 (Swift 6.2) and disables Maestro CLI analytics in .github/workflows/maestro-e2e.yml', () => {
+test('10. selects Xcode 26+ (Swift 6.3+) on macos-26 and disables Maestro CLI analytics in .github/workflows/maestro-e2e.yml', () => {
   const workflowPath = path.join(REPO_ROOT, '.github', 'workflows', 'maestro-e2e.yml');
   const workflow = fs.readFileSync(workflowPath, 'utf8');
 
-  assert.match(workflow, /Xcode_26/);
+  assert.match(workflow, /runs-on:\s*macos-26\b/);
+  assert.doesNotMatch(workflow, /runs-on:\s*macos-15\b/);
+  assert.match(workflow, /Xcode_26|Xcode_\(2\[6-9\]/);
   const selectIdx = workflow.search(/xcode-select\s+-s/);
   assert.ok(selectIdx !== -1, 'Expected xcode-select -s step');
   const prebuildIdx = workflow.indexOf('npx expo prebuild');

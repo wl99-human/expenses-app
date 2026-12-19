@@ -28,7 +28,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       contains(github.event.pull_request.labels.*.name, 'release') ||
       startsWith(github.head_ref, 'release/')
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,12 +39,12 @@ jobs:
           node-version: "22"
           cache: "npm"
 
-      - name: Select Xcode 26 (Swift 6.2)
+      - name: Select latest Xcode 26+ (Swift 6.3+)
         run: |
           XCODE_APP=$(node -e '
             const fs = require("node:fs");
             const apps = fs.readdirSync("/Applications")
-              .filter((name) => /^Xcode_26(\.\d+)*\.app$/.test(name))
+              .filter((name) => /^Xcode_(2[6-9]|[3-9]\d)(\.\d+)*\.app$/.test(name))
               .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
             if (apps.length === 0) process.exit(1);
             console.log(`/Applications/${apps[0]}`);

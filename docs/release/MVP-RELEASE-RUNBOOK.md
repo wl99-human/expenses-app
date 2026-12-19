@@ -66,17 +66,17 @@ EAS_PROJECT_ID="<uuid>" GOOGLE_IOS_URL_SCHEME="<reversed-ios-client-id>" \
 
 ---
 
-## 3. Running Maestro iOS E2E (`macos-15` CI & Local macOS Simulator)
+## 3. Running Maestro iOS E2E (`macos-26` CI & Local macOS Simulator)
 
 ### 3.1 Automated GitHub Actions Workflow ([`.github/workflows/maestro-e2e.yml`](../../.github/workflows/maestro-e2e.yml))
 
-The `Maestro iOS E2E` workflow runs on `macos-15` under three triggers:
+The `Maestro iOS E2E` workflow runs on `macos-26` under three triggers:
 - **Nightly schedule:** `0 3 * * *` (03:00 UTC daily)
 - **Manual dispatch:** `workflow_dispatch` from the GitHub Actions UI
 - **Release PRs targeting `main`:** PRs labeled `release` or whose head branch starts with `release/`
 
 Workflow steps:
-1. Selects Xcode 26 (Swift 6.2) on `macos-15` (required by Expo SDK 58 `Package.swift` manifests such as `expo-modules-jsi`) via `xcode-select -s`.
+1. Selects latest Xcode 26+ (Swift 6.3+, e.g., Xcode 26.6 on `macos-26`, required by Expo SDK 58 `expo-modules-jsi`) via `xcode-select -s`.
 2. Static preflight: `npm run validate:maestro` (`5/5` flows) and `npm run privacy-lint`.
 3. Native iOS prebuild with fake Gmail adapter enabled: `EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean`.
 4. Available iPhone Simulator selection (`xcrun simctl list devices available -j`).
@@ -112,7 +112,7 @@ maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --
 - [ ] `npm run privacy-lint` passes (`0` errors, including Check #7 `checkEasConfig`).
 - [ ] `npm run validate:docs` passes (`0` errors).
 - [ ] [`.github/workflows/docs-ci.yml`](../../.github/workflows/docs-ci.yml) (`gitleaks`) and [`.github/workflows/app-ci.yml`](../../.github/workflows/app-ci.yml) pass on the PR.
-- [ ] [`.github/workflows/maestro-e2e.yml`](../../.github/workflows/maestro-e2e.yml) passes on `macos-15` (label the release PR `release` or use `release/*` branch / `workflow_dispatch`).
+- [ ] [`.github/workflows/maestro-e2e.yml`](../../.github/workflows/maestro-e2e.yml) passes on `macos-26` (label the release PR `release` or use `release/*` branch / `workflow_dispatch`).
 
 ### 4.2 Mandatory Physical Device Sign-Offs (Before Merging Release PR to `main`)
 
