@@ -350,3 +350,20 @@ test('11. preserves simulator ad-hoc signing, exports E2E env to Xcode, and sets
   assert.match(workflow, /ios\/\.xcode\.env\.local/);
   assert.match(workflow, /maestro test \.maestro\/[^\r\n]*--test-output-dir \.maestro\/artifacts\b/);
 });
+
+test('12. uses regex substring matchers for concatenated iOS Pressable labels in Maestro flows 02 and 03', () => {
+  const flow02 = fs.readFileSync(
+    path.join(REPO_ROOT, '.maestro', '02-expense-list-totals.yaml'),
+    'utf8'
+  );
+  const flow03 = fs.readFileSync(
+    path.join(REPO_ROOT, '.maestro', '03-expense-detail-edit.yaml'),
+    'utf8'
+  );
+
+  assert.match(flow02, /\.\*Merchant Refund Example\.\*/);
+  assert.match(flow02, /\.\*Wallet Top-Up Example\.\*/);
+  assert.match(flow02, /\.\*Kopitiam Example\.\*/);
+  assert.match(flow02, /\.\*Toast Box Example\.\*/);
+  assert.match(flow03, /\.\*Kopitiam Example\.\*/);
+});

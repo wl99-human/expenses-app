@@ -489,4 +489,17 @@ describe('App 5-screen hub-and-spoke shell', () => {
       addListenerSpy.mockRestore();
     }
   });
+
+  it('wraps the root screen container in SafeAreaView to clear Dynamic Island and status bar insets', async () => {
+    const runtime = createInMemoryAppRuntime({ initialAuthenticated: false });
+    await render(<App runtime={runtime} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId(TEST_IDS.onboarding.screen)).toBeTruthy();
+    });
+    const rootJson = screen.toJSON();
+    expect(
+      Array.isArray(rootJson) ? rootJson[0]?.type : rootJson?.type,
+    ).toBe('SafeAreaView');
+  });
 });

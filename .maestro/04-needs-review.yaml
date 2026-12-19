@@ -21,15 +21,19 @@ appId: com.wl99human.expensesapp
     visible:
       id: "needs-review-screen"
     timeout: 10000
-- assertVisible:
-    id: "needs-review-counterparty-input"
-    text: "Cafe Example"
 - tapOn:
     id: "needs-review-expand-raw-button"
 - assertVisible:
     id: "needs-review-raw-body"
 - tapOn:
     id: "needs-review-expand-raw-button"
+- scrollUntilVisible:
+    element:
+      id: "needs-review-counterparty-input"
+    direction: DOWN
+- assertVisible:
+    id: "needs-review-counterparty-input"
+    text: "Cafe Example"
 - scrollUntilVisible:
     element:
       id: "review-category-cat_food_dining"

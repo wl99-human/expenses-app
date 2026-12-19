@@ -16,7 +16,7 @@ appId: com.wl99human.expensesapp
 - assertVisible:
     id: "expense-list-monthly-total"
     text: "SGD 121.50"
-- tapOn: "Kopitiam Example"
+- tapOn: ".*Kopitiam Example.*"
 - extendedWaitUntil:
     visible:
       id: "expense-detail-screen"
@@ -25,14 +25,26 @@ appId: com.wl99human.expensesapp
     id: "expense-detail-kind-badge"
 - assertVisible:
     id: "expense-detail-parser-version"
+- scrollUntilVisible:
+    element:
+      id: "detail-category-cat_groceries"
+    direction: DOWN
 - tapOn:
     id: "detail-category-cat_groceries"
+- scrollUntilVisible:
+    element:
+      id: "expense-detail-remember-switch"
+    direction: DOWN
 - tapOn:
     id: "expense-detail-remember-switch"
+- scrollUntilVisible:
+    element:
+      id: "expense-detail-note-input"
+    direction: DOWN
 - tapOn:
     id: "expense-detail-note-input"
 - inputText: "Shared lunch split"
-- hideKeyboard
+- tapOn: "Note"
 - scrollUntilVisible:
     element:
       id: "expense-detail-exclude-switch"

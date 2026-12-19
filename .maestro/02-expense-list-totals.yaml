@@ -20,25 +20,25 @@ appId: com.wl99human.expensesapp
     id: "expense-list-needs-review-badge"
 - scrollUntilVisible:
     element:
-      text: "Merchant Refund Example"
+      text: ".*Merchant Refund Example.*"
     direction: DOWN
-- assertVisible: "Refund · Not counted in spend"
+- assertVisible: ".*Refund · Not counted in spend.*"
 - scrollUntilVisible:
     element:
-      text: "Wallet Top-Up Example"
+      text: ".*Wallet Top-Up Example.*"
     direction: DOWN
-- assertVisible: "Inflow · Not counted in spend"
+- assertVisible: ".*Inflow · Not counted in spend.*"
 - scrollUntilVisible:
     element:
-      text: "Kopitiam Example"
+      text: ".*Kopitiam Example.*"
     direction: UP
 - swipe:
-    from:
-      id: "expense-list-section-list"
-    direction: DOWN
+    start: "50%, 35%"
+    end: "50%, 85%"
+    duration: 400
 - extendedWaitUntil:
     visible:
-      text: "Toast Box Example"
+      text: ".*Toast Box Example.*"
     timeout: 15000
 - assertVisible:
     id: "expense-list-monthly-total"
