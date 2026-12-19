@@ -1,0 +1,21 @@
+appId: com.wl99human.expensesapp
+---
+# Flow 01: First-run onboarding, gmail.readonly privacy explainer, stubbed OAuth connect, and initial spend total.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 15000
+- assertVisible:
+    id: "onboarding-explainer-card"
+- assertVisible: ".*gmail\\.readonly.*"
+- tapOn:
+    id: "onboarding-connect-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 15000
+- assertVisible:
+    id: "expense-list-monthly-total"
+    text: "SGD 121.50"

@@ -31,6 +31,7 @@ import {
 } from '../../persistence';
 import { createNodeSqliteTestDatabase } from '../../persistence/__tests__/helpers/nodeSqliteAdapter';
 import { createAppRuntime } from '../appRuntime';
+import { toSgtDateKey } from '../formatters';
 
 const mockDeleteDatabaseAsync = jest.fn(async () => undefined);
 
@@ -963,5 +964,57 @@ describe('AppRuntime', () => {
     }
 
     expect(openDb).not.toHaveBeenCalled();
+  });
+
+  it('seeds dynamic E2E synthetic fixtures in the active SGT month when nowMs is in 2026-07', async () => {
+    process.env.EXPO_PUBLIC_E2E_FAKE_GMAIL = '1';
+    const secureStore = makeMemorySecureStore({
+      [DB_KEYCHAIN_ITEM]: 'ab'.repeat(32),
+    });
+    const clock = makeDeterministicClock('2026-07-20T02:00:00.000Z');
+    const nodeDb = createNodeSqliteTestDatabase();
+    const openDb = jest.fn(async () =>
+      openEncryptedDatabase({
+        secureStore: secureStore as unknown as SecureStoreAdapter,
+        sqliteOpener: async () => nodeDb,
+      }),
+    );
+
+    const { scheduler } = makeSchedulerStub();
+    const runtime = createAppRuntime({
+      openDb,
+      secureStore,
+      scheduler,
+      now: clock.now,
+      nowMs: clock.nowMs,
+      generateId: clock.generateId,
+    });
+
+    try {
+      const connected = await runtime.connectGmail();
+      expect(connected.status).toBe('authenticated');
+      if (connected.status !== 'authenticated') {
+        throw new Error('Expected authenticated');
+      }
+
+      expect(connected.snapshot.yearMonth).toBe('2026-07');
+      expect(connected.snapshot.monthlyTotalMinor).toBe(12150);
+      expect(connected.snapshot.transactions).toHaveLength(5);
+      expect(connected.snapshot.pendingReviewCount).toBe(1);
+      for (const txn of connected.snapshot.transactions) {
+        expect(toSgtDateKey(txn.occurredAt).startsWith('2026-07-')).toBe(true);
+      }
+
+      const refreshed = await runtime.syncNow('pull_to_refresh', '2026-07');
+      expect(refreshed.snapshot.monthlyTotalMinor).toBe(12830);
+      expect(refreshed.snapshot.transactions).toHaveLength(6);
+      const toastBox = refreshed.snapshot.transactions.find(
+        (txn) => txn.counterparty === 'Toast Box Example',
+      );
+      expect(toastBox).toBeDefined();
+      expect(toSgtDateKey(toastBox!.occurredAt)).toBe('2026-07-16');
+    } finally {
+      nodeDb.closeSync();
+    }
   });
 });

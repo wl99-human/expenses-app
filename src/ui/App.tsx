@@ -250,6 +250,7 @@ export function App({ runtime }: AppProps = {}) {
 
   const handleShiftMonth = useCallback(
     async (deltaMonths: number) => {
+      const previousMonth = activeYearMonthRef.current;
       const nextMonth = shiftYearMonth(snapshot.yearMonth, deltaMonths);
       activeYearMonthRef.current = nextMonth;
       try {
@@ -258,6 +259,9 @@ export function App({ runtime }: AppProps = {}) {
           setSnapshot(nextSnapshot);
         }
       } catch {
+        if (activeYearMonthRef.current === nextMonth) {
+          activeYearMonthRef.current = previousMonth;
+        }
         // Keep current month snapshot if load fails.
       }
     },

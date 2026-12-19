@@ -1,0 +1,46 @@
+appId: com.wl99human.expensesapp
+---
+# Flow 05: Settings inspection, Disconnect & Wipe confirmation modal, and clean reset to Onboarding.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 15000
+- tapOn:
+    id: "onboarding-connect-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 15000
+- tapOn:
+    id: "expense-list-settings-button"
+- extendedWaitUntil:
+    visible:
+      id: "settings-screen"
+    timeout: 10000
+- assertVisible:
+    id: "settings-account-email"
+    text: "alex.tan@example.com"
+- assertVisible:
+    id: "settings-sync-status-badge"
+- assertVisible:
+    id: "settings-last-sync"
+- scrollUntilVisible:
+    element:
+      id: "settings-wipe-button"
+    direction: DOWN
+- tapOn:
+    id: "settings-wipe-button"
+- extendedWaitUntil:
+    visible:
+      id: "settings-wipe-modal"
+    timeout: 10000
+- tapOn:
+    id: "settings-wipe-confirm-button"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 10000
+- assertVisible:
+    id: "onboarding-connect-button"
