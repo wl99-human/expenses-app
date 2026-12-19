@@ -90,6 +90,8 @@ jobs:
         env:
           EXPO_PUBLIC_E2E_FAKE_GMAIL: "1"
         run: |
+          echo "EXPO_PUBLIC_E2E_FAKE_GMAIL=1" > .env.local
+          echo "export EXPO_PUBLIC_E2E_FAKE_GMAIL=1" > ios/.xcode.env.local
           WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
           if [ -z "$WORKSPACE" ]; then
             echo "No .xcworkspace found in ios/"
@@ -102,8 +104,7 @@ jobs:
             -configuration Release \
             -sdk iphonesimulator \
             -destination "id=$SIMULATOR_UDID" \
-            -derivedDataPath ios/build \
-            CODE_SIGNING_ALLOWED=NO
+            -derivedDataPath ios/build
 
       - name: Install Maestro CLI
         run: |
@@ -123,9 +124,17 @@ jobs:
             echo "Built .app binary not found under ios/build/Build/Products/Release-iphonesimulator"
             exit 1
           fi
+          codesign -dvvv "$APP_PATH" 2>&1 | head -n 15 || true
           xcrun simctl install "$SIMULATOR_UDID" "$APP_PATH"
           mkdir -p .maestro/artifacts
-          maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts
+          set +e
+          maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --test-output-dir .maestro/artifacts --debug-output .maestro/artifacts
+          MAESTRO_EXIT=$?
+          set -e
+          if [ "$MAESTRO_EXIT" -ne 0 ]; then
+            xcrun simctl io "$SIMULATOR_UDID" screenshot .maestro/artifacts/failure-screen.png || true
+          fi
+          exit "$MAESTRO_EXIT"
 
       - name: Upload Maestro artifacts
         if: always()

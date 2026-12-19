@@ -340,3 +340,13 @@ test('10. selects Xcode 26+ (Swift 6.3+) on macos-26 and disables Maestro CLI an
   assert.ok(xcodebuildIdx !== -1 && selectIdx < xcodebuildIdx, 'xcode-select must run before xcodebuild');
   assert.match(workflow, /MAESTRO_CLI_NO_ANALYTICS:\s*"1"/);
 });
+
+test('11. preserves simulator ad-hoc signing, exports E2E env to Xcode, and sets test-output-dir in .github/workflows/maestro-e2e.yml', () => {
+  const workflowPath = path.join(REPO_ROOT, '.github', 'workflows', 'maestro-e2e.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+
+  assert.doesNotMatch(workflow, /CODE_SIGNING_ALLOWED=NO/);
+  assert.match(workflow, /\.env\.local/);
+  assert.match(workflow, /ios\/\.xcode\.env\.local/);
+  assert.match(workflow, /maestro test \.maestro\/[^\r\n]*--test-output-dir \.maestro\/artifacts\b/);
+});

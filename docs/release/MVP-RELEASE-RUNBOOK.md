@@ -80,9 +80,9 @@ Workflow steps:
 2. Static preflight: `npm run validate:maestro` (`5/5` flows) and `npm run privacy-lint`.
 3. Native iOS prebuild with fake Gmail adapter enabled: `EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean`.
 4. Available iPhone Simulator selection (`xcrun simctl list devices available -j`).
-5. Simulator Release build via `xcodebuild` (`-configuration Release`, `-sdk iphonesimulator`, `CODE_SIGNING_ALLOWED=NO`), which compiles out the `expo-dev-client` launcher and embeds the JS bundle with `EXPO_PUBLIC_E2E_FAKE_GMAIL=1` inlined.
-6. Maestro CLI install + execution of all 5 flows with CLI analytics disabled (`MAESTRO_CLI_NO_ANALYTICS=1`, `MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true`): `maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts`.
-7. Uploads `maestro-ios-artifacts` (`.maestro/artifacts`) even on failure for screenshot/log triage.
+5. Simulator Release build via `xcodebuild` (`-configuration Release`, `-sdk iphonesimulator`, preserving ad-hoc simulator signing so `expo-secure-store` Keychain works without `CODE_SIGNING_ALLOWED=NO`) after writing `EXPO_PUBLIC_E2E_FAKE_GMAIL=1` to `.env.local` and `ios/.xcode.env.local` so the bundle phase inlines it cleanly.
+6. Maestro CLI install + execution of all 5 flows with CLI analytics disabled (`MAESTRO_CLI_NO_ANALYTICS=1`, `MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true`): `maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --test-output-dir .maestro/artifacts --debug-output .maestro/artifacts`.
+7. Uploads `maestro-ios-artifacts` (`.maestro/artifacts`, including `failure-screen.png` on error) even on failure for screenshot/log triage.
 
 ### 3.2 Local macOS Simulator Execution
 
@@ -95,7 +95,7 @@ EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean
 
 # 3. Boot an iOS Simulator, build Release binary, and run Maestro
 EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo run:ios --configuration Release
-maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts
+maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --test-output-dir .maestro/artifacts --debug-output .maestro/artifacts
 ```
 
 ---
