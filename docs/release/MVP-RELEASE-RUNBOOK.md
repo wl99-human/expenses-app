@@ -76,12 +76,13 @@ The `Maestro iOS E2E` workflow runs on `macos-15` under three triggers:
 - **Release PRs targeting `main`:** PRs labeled `release` or whose head branch starts with `release/`
 
 Workflow steps:
-1. Static preflight: `npm run validate:maestro` (`5/5` flows) and `npm run privacy-lint`.
-2. Native iOS prebuild with fake Gmail adapter enabled: `EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean`.
-3. Available iPhone Simulator selection (`xcrun simctl list devices available -j`).
-4. Simulator Release build via `xcodebuild` (`-configuration Release`, `-sdk iphonesimulator`, `CODE_SIGNING_ALLOWED=NO`), which compiles out the `expo-dev-client` launcher and embeds the JS bundle with `EXPO_PUBLIC_E2E_FAKE_GMAIL=1` inlined.
-5. Maestro CLI install + execution of all 5 flows: `maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts`.
-6. Uploads `maestro-ios-artifacts` (`.maestro/artifacts`) even on failure for screenshot/log triage.
+1. Selects Xcode 26 (Swift 6.2) on `macos-15` (required by Expo SDK 58 `Package.swift` manifests such as `expo-modules-jsi`) via `xcode-select -s`.
+2. Static preflight: `npm run validate:maestro` (`5/5` flows) and `npm run privacy-lint`.
+3. Native iOS prebuild with fake Gmail adapter enabled: `EXPO_PUBLIC_E2E_FAKE_GMAIL=1 npx expo prebuild --platform ios --clean`.
+4. Available iPhone Simulator selection (`xcrun simctl list devices available -j`).
+5. Simulator Release build via `xcodebuild` (`-configuration Release`, `-sdk iphonesimulator`, `CODE_SIGNING_ALLOWED=NO`), which compiles out the `expo-dev-client` launcher and embeds the JS bundle with `EXPO_PUBLIC_E2E_FAKE_GMAIL=1` inlined.
+6. Maestro CLI install + execution of all 5 flows with CLI analytics disabled (`MAESTRO_CLI_NO_ANALYTICS=1`, `MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true`): `maestro test .maestro/ --format junit --output .maestro/artifacts/results.xml --debug-output .maestro/artifacts`.
+7. Uploads `maestro-ios-artifacts` (`.maestro/artifacts`) even on failure for screenshot/log triage.
 
 ### 3.2 Local macOS Simulator Execution
 

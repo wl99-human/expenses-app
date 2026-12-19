@@ -39,6 +39,20 @@ jobs:
           node-version: "22"
           cache: "npm"
 
+      - name: Select Xcode 26 (Swift 6.2)
+        run: |
+          XCODE_APP=$(node -e '
+            const fs = require("node:fs");
+            const apps = fs.readdirSync("/Applications")
+              .filter((name) => /^Xcode_26(\.\d+)*\.app$/.test(name))
+              .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+            if (apps.length === 0) process.exit(1);
+            console.log(`/Applications/${apps[0]}`);
+          ')
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
       - name: Install dependencies
         run: npm ci
 
@@ -99,6 +113,8 @@ jobs:
       - name: Boot Simulator, install app, and run Maestro E2E flows
         env:
           EXPO_PUBLIC_E2E_FAKE_GMAIL: "1"
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
         run: |
           xcrun simctl boot "$SIMULATOR_UDID" || true
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b

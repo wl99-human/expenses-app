@@ -324,3 +324,17 @@ test('9. enforces Release simulator build and debug-output artifacts in .github/
   assert.doesNotMatch(workflow, /ios\/build\/Build\/Products\/Debug-iphonesimulator/);
   assert.match(workflow, /maestro test \.maestro\/[^\r\n]*--debug-output \.maestro\/artifacts\b/);
 });
+
+test('10. selects Xcode 26 (Swift 6.2) and disables Maestro CLI analytics in .github/workflows/maestro-e2e.yml', () => {
+  const workflowPath = path.join(REPO_ROOT, '.github', 'workflows', 'maestro-e2e.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+
+  assert.match(workflow, /Xcode_26/);
+  const selectIdx = workflow.search(/xcode-select\s+-s/);
+  assert.ok(selectIdx !== -1, 'Expected xcode-select -s step');
+  const prebuildIdx = workflow.indexOf('npx expo prebuild');
+  const xcodebuildIdx = workflow.indexOf('xcodebuild \\');
+  assert.ok(prebuildIdx !== -1 && selectIdx < prebuildIdx, 'xcode-select must run before expo prebuild');
+  assert.ok(xcodebuildIdx !== -1 && selectIdx < xcodebuildIdx, 'xcode-select must run before xcodebuild');
+  assert.match(workflow, /MAESTRO_CLI_NO_ANALYTICS:\s*"1"/);
+});
