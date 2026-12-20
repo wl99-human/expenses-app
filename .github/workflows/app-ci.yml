@@ -40,6 +40,9 @@ jobs:
       - name: Run script tests
         run: npm run test:scripts
 
+      - name: Validate Maestro E2E flows
+        run: npm run validate:maestro
+
       - name: Run static privacy lint
         run: npm run privacy-lint
 

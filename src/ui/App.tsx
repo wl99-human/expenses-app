@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   AppState,
   Pressable,
+  SafeAreaView,
   StyleSheet,
   Text,
   View,
@@ -250,6 +251,7 @@ export function App({ runtime }: AppProps = {}) {
 
   const handleShiftMonth = useCallback(
     async (deltaMonths: number) => {
+      const previousMonth = activeYearMonthRef.current;
       const nextMonth = shiftYearMonth(snapshot.yearMonth, deltaMonths);
       activeYearMonthRef.current = nextMonth;
       try {
@@ -258,6 +260,9 @@ export function App({ runtime }: AppProps = {}) {
           setSnapshot(nextSnapshot);
         }
       } catch {
+        if (activeYearMonthRef.current === nextMonth) {
+          activeYearMonthRef.current = previousMonth;
+        }
         // Keep current month snapshot if load fails.
       }
     },
@@ -649,10 +654,10 @@ export function App({ runtime }: AppProps = {}) {
   }
 
   return (
-    <View style={styles.root}>
+    <SafeAreaView style={styles.root}>
       <StatusBar style="dark" />
       <View style={styles.container}>{renderContent()}</View>
-    </View>
+    </SafeAreaView>
   );
 }
 

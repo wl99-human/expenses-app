@@ -238,10 +238,9 @@ export function SettingsScreen({
         onRequestClose={() => setConfirmModalOpen(false)}
         transparent
         visible={confirmModalOpen}
-        testID={TEST_IDS.settings.wipeModal}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={styles.modalCard} testID={TEST_IDS.settings.wipeModal}>
             <Text style={styles.modalTitle}>Disconnect & Wipe Local Data?</Text>
             <Text style={styles.modalBody}>
               This will permanently erase your local encrypted transactions,

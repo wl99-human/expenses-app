@@ -49,7 +49,11 @@ export function ExpenseListScreen({
   onOpenSettings,
 }: ExpenseListScreenProps) {
   const monthLabel = formatYearMonthLabel(snapshot.yearMonth);
-  const isInitialSync = isSyncing || snapshot.syncStatus.lastSuccessAt === null;
+  const isInitialSync =
+    isSyncing ||
+    (snapshot.syncStatus.lastSuccessAt === null &&
+      snapshot.syncStatus.status !== 'error' &&
+      snapshot.syncStatus.status !== 'auth_required');
 
   const categoryById = useMemo(() => {
     const map = new Map<string, CategoryRow>();

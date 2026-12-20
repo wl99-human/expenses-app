@@ -187,7 +187,7 @@ describe('SettingsScreen', () => {
 
     // Open modal
     await fireEvent.press(screen.getByTestId(TEST_IDS.settings.wipeButton));
-    expect(screen.getByTestId(TEST_IDS.settings.wipeModal).props.visible).toBe(true);
+    expect(screen.getByTestId(TEST_IDS.settings.wipeModal).type).toBe('View');
     expect(screen.getByText(/Gmail emails remain untouched/i)).toBeTruthy();
 
     // Cancel closes modal without wiping
@@ -197,7 +197,7 @@ describe('SettingsScreen', () => {
 
     // Re-open and confirm wipe
     await fireEvent.press(screen.getByTestId(TEST_IDS.settings.wipeButton));
-    expect(screen.getByTestId(TEST_IDS.settings.wipeModal).props.visible).toBe(true);
+    expect(screen.getByTestId(TEST_IDS.settings.wipeModal).type).toBe('View');
     await fireEvent.press(screen.getByTestId(TEST_IDS.settings.wipeConfirmButton));
 
     expect(screen.queryByTestId(TEST_IDS.settings.wipeModal)).toBeNull();

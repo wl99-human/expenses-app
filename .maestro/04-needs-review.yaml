@@ -1,0 +1,62 @@
+appId: com.wl99human.expensesapp
+---
+# Flow 04: Needs-Review queue inspection, raw receipt toggle, confirmation, empty state, and updated total.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 15000
+- tapOn:
+    id: "onboarding-connect-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 15000
+- assertVisible:
+    id: "expense-list-needs-review-badge"
+- tapOn:
+    id: "expense-list-needs-review-badge"
+- extendedWaitUntil:
+    visible:
+      id: "needs-review-screen"
+    timeout: 10000
+- tapOn:
+    id: "needs-review-expand-raw-button"
+- assertVisible:
+    id: "needs-review-raw-body"
+- tapOn:
+    id: "needs-review-expand-raw-button"
+- scrollUntilVisible:
+    element:
+      id: "needs-review-counterparty-input"
+    direction: DOWN
+- assertVisible:
+    id: "needs-review-counterparty-input"
+    text: "Cafe Example"
+- scrollUntilVisible:
+    element:
+      id: "review-category-cat_food_dining"
+    direction: DOWN
+- tapOn:
+    id: "review-category-cat_food_dining"
+- scrollUntilVisible:
+    element:
+      id: "needs-review-confirm-button"
+    direction: DOWN
+- tapOn:
+    id: "needs-review-confirm-button"
+- extendedWaitUntil:
+    visible:
+      id: "needs-review-empty-state"
+    timeout: 10000
+- assertVisible: "All receipts reviewed"
+- tapOn:
+    id: "needs-review-back-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-list-screen"
+    timeout: 10000
+- assertVisible:
+    id: "expense-list-monthly-total"
+    text: "SGD 140.40"

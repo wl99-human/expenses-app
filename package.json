@@ -16,6 +16,7 @@
     "test:scripts": "node --test scripts/__tests__/*.test.mjs",
     "privacy-lint": "node scripts/privacy-lint.mjs",
     "validate:docs": "node scripts/validate-agent-docs.mjs",
+    "validate:maestro": "node scripts/validate-maestro-flows.mjs",
     "verify:config": "expo config --type prebuild --json",
     "db:generate": "drizzle-kit generate"
   },

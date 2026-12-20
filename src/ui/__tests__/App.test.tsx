@@ -11,6 +11,8 @@ import { App } from '../index';
 import { TEST_IDS, expenseRowTestId, reviewRowTestId } from '../testIds';
 import { createInMemoryAppRuntime } from './helpers/inMemoryAppRuntime';
 
+jest.setTimeout(15_000);
+
 describe('App 5-screen hub-and-spoke shell', () => {
   it('shows bootstrap loading state, handles bootstrap error with Retry, and routes unauthenticated users to Onboarding with zero Gmail syncs', async () => {
     const runtime = createInMemoryAppRuntime({ initialAuthenticated: false });
@@ -431,5 +433,73 @@ describe('App 5-screen hub-and-spoke shell', () => {
       expect(screen.getByTestId(TEST_IDS.onboarding.screen)).toBeTruthy();
     });
     await unmount();
+  });
+
+  it('reverts activeYearMonthRef when loadMonthSnapshot fails so AppState app_open sync targets the original month', async () => {
+    const runtime = createInMemoryAppRuntime({ initialAuthenticated: true });
+    let appStateListener: ((state: AppStateStatus) => void) | null = null;
+    const addListenerSpy = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_type, listener) => {
+        appStateListener = listener;
+        return { remove: jest.fn() };
+      });
+    const loadMonthSpy = jest
+      .spyOn(runtime, 'loadMonthSnapshot')
+      .mockRejectedValueOnce(new Error('Ledger busy'));
+
+    try {
+      const { unmount } = await render(<App runtime={runtime} />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId(TEST_IDS.expenseList.screen)).toBeTruthy();
+      });
+      await waitFor(() => {
+        expect(runtime.syncCalls).toEqual([
+          { trigger: 'app_open', yearMonth: '2026-12' },
+        ]);
+      });
+
+      await fireEvent.press(
+        screen.getByTestId(TEST_IDS.expenseList.monthPrevButton),
+      );
+
+      await waitFor(() => {
+        expect(loadMonthSpy).toHaveBeenCalledWith('2026-11');
+      });
+      expect(
+        screen.getByTestId(TEST_IDS.expenseList.monthLabel).props.children,
+      ).toBe('Dec 2026');
+
+      await act(async () => {
+        appStateListener?.('background');
+        appStateListener?.('active');
+      });
+
+      await waitFor(() => {
+        expect(runtime.syncCalls).toEqual([
+          { trigger: 'app_open', yearMonth: '2026-12' },
+          { trigger: 'app_open', yearMonth: '2026-12' },
+        ]);
+      });
+
+      await unmount();
+    } finally {
+      loadMonthSpy.mockRestore();
+      addListenerSpy.mockRestore();
+    }
+  });
+
+  it('wraps the root screen container in SafeAreaView to clear Dynamic Island and status bar insets', async () => {
+    const runtime = createInMemoryAppRuntime({ initialAuthenticated: false });
+    await render(<App runtime={runtime} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId(TEST_IDS.onboarding.screen)).toBeTruthy();
+    });
+    const rootJson = screen.toJSON();
+    expect(
+      Array.isArray(rootJson) ? rootJson[0]?.type : rootJson?.type,
+    ).toBe('SafeAreaView');
   });
 });

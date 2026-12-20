@@ -280,4 +280,69 @@ describe('ExpenseListScreen', () => {
       screen.getByTestId(TEST_IDS.expenseList.emptyStateSubtext).props.children,
     ).toMatch(/No PayLah! receipts found for Dec 2026/);
   });
+
+  it('renders empty completed-month copy when lastSuccessAt is null and status is error or auth_required', async () => {
+    const handlers = makeHandlers();
+
+    const errorEmptySnapshot = makeSnapshot({
+      transactions: [],
+      monthlyTotalMinor: 0,
+      syncStatus: {
+        sourceId: 'gmail',
+        status: 'error',
+        lastSyncAt: '2026-12-15T05:00:00.000Z',
+        lastSuccessAt: null,
+        hasCheckpoint: false,
+        needsReconnect: false,
+        canRetry: true,
+        sanitizedErrorCode: 'NETWORK_OFFLINE',
+        userMessage: 'Sync failed. Pull down to retry.',
+        backgroundAvailability: 'unknown',
+      },
+    });
+
+    const { rerender } = await render(
+      <ExpenseListScreen
+        snapshot={errorEmptySnapshot}
+        isSyncing={false}
+        {...handlers}
+      />,
+    );
+
+    expect(screen.getByText('No receipts')).toBeTruthy();
+    expect(
+      screen.getByTestId(TEST_IDS.expenseList.emptyStateSubtext).props.children,
+    ).toMatch(/No PayLah! receipts found for Dec 2026/);
+
+    const authRequiredEmptySnapshot = makeSnapshot({
+      transactions: [],
+      monthlyTotalMinor: 0,
+      syncStatus: {
+        sourceId: 'gmail',
+        status: 'auth_required',
+        lastSyncAt: '2026-12-15T05:00:00.000Z',
+        lastSuccessAt: null,
+        hasCheckpoint: false,
+        needsReconnect: true,
+        canRetry: true,
+        sanitizedErrorCode: 'AUTH_REQUIRED',
+        userMessage: 'Reconnect Gmail in Settings to resume receipt sync.',
+        backgroundAvailability: 'unknown',
+      },
+    });
+
+    await rerender(
+      <ExpenseListScreen
+        snapshot={authRequiredEmptySnapshot}
+        isSyncing={false}
+        {...handlers}
+      />,
+    );
+
+    expect(screen.getByText('No receipts')).toBeTruthy();
+    expect(
+      screen.getByTestId(TEST_IDS.expenseList.emptyStateSubtext).props.children,
+    ).toMatch(/No PayLah! receipts found for Dec 2026/);
+    expect(screen.getByTestId(TEST_IDS.expenseList.authBanner)).toBeTruthy();
+  });
 });
